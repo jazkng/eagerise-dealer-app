@@ -4,10 +4,19 @@ const search=$('search'),state=$('state'),city=$('city'),results=$('results');
 const size=9;let page=1,filtered=[];
 let interest='';
 let vehicle=null;
-function enquiryMessage(d){return 'Hi '+d.name+', I am interested in Excedio'+(interest?' '+interest:' products')+'.\nCould you help me with availability, pricing and compatibility?'+(vehicle?'\nCar make: '+vehicle.make+'\nModel / variant: '+vehicle.model+'\nModel year: '+vehicle.year+(vehicle.notes?'\nNotes: '+vehicle.notes:''):'\nMy car make / model / year: ');}
+let autoArea = false;
+function enquiryMessage(d) {
+  return [
+    'Hi ' + d.name + '! I found your store on the Excedio Malaysia website (www.excedio.com.my).',
+    interest ? 'I’m interested in Excedio ' + interest + '.' : 'Could you recommend an Excedio upgrade for my car?',
+    vehicle && 'Car: ' + vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model,
+    vehicle?.notes && 'Notes: ' + vehicle.notes,
+    'Could you confirm compatibility, stock and the total price including installation? Thank you!'
+  ].filter(Boolean).join('\n\n');
+}
 
 function restoreFilters(){const q=new URLSearchParams(location.search);search.value=q.get('q')||'';state.value=q.get('state')||'';cities();city.value=q.get('city')||'';page=Math.max(1,parseInt(q.get('page'),10)||1);interest=q.get('interest')||'';}
-function saveFilters(){const u=new URL(location.href);for(const [key,value] of Object.entries({q:search.value,state:state.value,city:city.value,page:page>1?String(page):'',interest})){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}try{history.replaceState(null,'',u);}catch{}}
+function saveFilters(){const u=new URL(location.href);for(const [key,value] of Object.entries({q:search.value,state:autoArea?'':state.value,city:autoArea?'':city.value,page:page>1?String(page):'',interest})){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}try{history.replaceState(null,'',u);}catch{}}
 
 const normalize=s=>s.toLowerCase().replace(/kuala lumpur|\bk\.?l\.?\b/g,'kl').replace(/pulau pinang|penang|pinang/g,'penang').replace(/n\.?\s?s\.?\b|negeri sembilan/g,'negeri sembilan').replace(/[^a-z0-9]+/g,' ').trim();
 function options(select,values,label){select.replaceChildren(new Option(label,''),...values.map(v=>new Option(v,v)));}
@@ -21,9 +30,31 @@ const categories={multimedia:['Smart Multimedia','Explore multimedia options for
 
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
 for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':'Please enter your car details.'));
-vehicleForm.addEventListener('submit',e=>{e.preventDefault();for(const id of ['car-make','car-model'])$(id).setCustomValidity($(id).value.trim()?'':'Please enter your car details.');if(!vehicleForm.reportValidity())return;vehicle={make:$('car-make').value.trim(),model:$('car-model').value.trim(),year:$('car-year').value,notes:$('car-notes').value.trim()};interest=$('car-product').value;page=1;render();$('vehicle-status').textContent='Ready: '+vehicle.make+' '+vehicle.model+' ('+vehicle.year+'). Choose a dealer and tap WhatsApp below. You can review the message before sending.';$('filters').scrollIntoView({block:'start'});search.focus({preventScroll:true});});
-vehicleForm.addEventListener('input',()=>{if(vehicle){vehicle=null;render();$('vehicle-status').textContent='Details changed. Tap “Use details & choose a dealer” to apply your changes.';}});
-vehicleForm.addEventListener('reset',()=>{vehicle=null;interest='';for(const id of ['car-make','car-model'])$(id).setCustomValidity('');render();$('vehicle-status').textContent='Car details cleared. You can still contact a dealer directly.';});
+const carDialog = $('vehicle-enquiry');
+$('ask-car').onclick = () => carDialog.showModal();
+$('close-car').onclick = () => carDialog.close();
+vehicleForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!vehicleForm.reportValidity()) return;
+  vehicle = {
+    make: $('car-make').value.trim(), model: $('car-model').value.trim(),
+    year: $('car-year').value, notes: $('car-notes').value.trim()
+  };
+  interest = $('car-product').value;
+  page = 1;
+  render();
+  $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · Choose a dealer and tap WhatsApp.';
+  carDialog.close();
+  $('dealers').scrollIntoView({block:'start'});
+});
+vehicleForm.addEventListener('reset', () => {
+  vehicle = null;
+  interest = '';
+  for (const id of ['car-make','car-model']) $(id).setCustomValidity('');
+  render();
+  $('vehicle-status').textContent = 'Car details cleared.';
+  carDialog.close();
+});
 $('car-product').value=[...$('car-product').options].some(o=>o.value===interest)?interest:'';
 const selectProduct=$('product-dealer').onclick;$('product-dealer').onclick=()=>{selectProduct();$('car-product').value=interest;};
 const clearProduct=$('clear-interest').onclick;$('clear-interest').onclick=()=>{clearProduct();$('car-product').value='';};
@@ -103,3 +134,100 @@ function initInsights() {
   });
 }
 initInsights();
+
+// Approximate town centres, never dealer coordinates. Match only towns in this directory.
+const townCentres = {
+  'Batu Pahat':[1.85,102.93],'Johor Bahru':[1.46,103.76],Kluang:[2.03,103.32],
+  Labis:[2.39,103.02],Ledang:[2.26,102.55],Muar:[2.05,102.57],
+  'Parit Raja':[1.87,103.11],'Pasir Gudang':[1.47,103.90],Segamat:[2.51,102.82],
+  Skudai:[1.54,103.66],'Ulu Tiram':[1.60,103.82],
+  'Alor Setar':[6.12,100.37],Karangan:[5.40,100.67],Kulim:[5.37,100.56],
+  'Kuala Lumpur':[3.15,101.70],Bemban:[2.25,102.38],Cheng:[2.27,102.21],
+  'Durian Tunggal':[2.31,102.28],Jasin:[2.31,102.43],Melaka:[2.19,102.25],
+  'Sungai Udang':[2.27,102.14],Gemas:[2.58,102.61],Gemenchen:[2.53,102.40],
+  Mantin:[2.82,101.89],Rembau:[2.59,102.09],Seremban:[2.73,101.94],
+  Ipoh:[4.60,101.09],Lumut:[4.23,100.63],Menglembu:[4.56,101.05],
+  'Seri Manjung':[4.20,100.67],'Bayan Baru':[5.33,100.29],'Bayan Lepas':[5.30,100.26],
+  'Bukit Mertajam':[5.36,100.46],Butterworth:[5.40,100.37],Georgetown:[5.42,100.33],
+  'Sg Jawi':[5.20,100.50],'Sungai Bakap':[5.22,100.50],Sibu:[2.29,111.83],
+  Ampang:[3.15,101.76],'Bandar Baru Bangi':[2.96,101.75],'Bandar Puncak Alam':[3.23,101.42],
+  Banting:[2.81,101.50],'Batang Kali':[3.46,101.66],'Batu Caves':[3.24,101.68],
+  Cheras:[3.05,101.77],'Hulu Langat':[3.11,101.81],Jenjarom:[2.88,101.50],
+  Kajang:[2.99,101.79],Klang:[3.04,101.45],'Kuala Selangor':[3.34,101.25],
+  'Pelabuhan Klang':[3.00,101.39],'Petaling Jaya':[3.11,101.61],Puchong:[3.03,101.62],
+  Rawang:[3.32,101.58],Salak:[2.80,101.74],Sepang:[2.69,101.75],
+  'Seri Kembangan':[3.03,101.71],'Shah Alam':[3.07,101.52],'Sungai Besar':[3.67,100.99],
+  'Sungai Buloh':[3.21,101.57],'Telok Panglima Garang':[2.91,101.46]
+};
+
+function nearbyTown({latitude, longitude, accuracy}) {
+  if (accuracy > 25000) return null;
+  let nearest = null, limit = 25;
+  for (const dealer of dealers) {
+    const point = townCentres[dealer.city];
+    if (!point) continue;
+    const km = 111.2 * Math.hypot(point[0]-latitude,
+      (point[1]-longitude) * Math.cos(latitude * Math.PI / 180));
+    if (km < limit) {
+      nearest = dealer;
+      limit = km;
+    }
+  }
+  return nearest;
+}
+
+const areaStatus = $('area-status');
+const locate = $('locate');
+let requestId = 0;
+function stopLocating() {
+  requestId++;
+  locate.disabled = false;
+  areaStatus.textContent = '';
+}
+function manualArea() {
+  stopLocating();
+  autoArea = false;
+}
+search.addEventListener('input', () => {
+  stopLocating();
+  if (autoArea) {
+    autoArea = false;
+    state.value = '';
+    cities();
+  }
+}, true);
+for (const select of [state,city]) select.addEventListener('change', manualArea, true);
+$('filters').addEventListener('reset', manualArea, true);
+$('clear-empty').addEventListener('click', manualArea, true);
+window.addEventListener('popstate', manualArea, true);
+for (const id of ['previous','next']) $(id).addEventListener('click', stopLocating, true);
+
+function locateDealers() {
+  const id = ++requestId;
+  locate.disabled = true;
+  areaStatus.textContent = 'Finding a nearby dealer area on this device…';
+  function finish(message) {
+    if (id !== requestId) return;
+    locate.disabled = false;
+    areaStatus.textContent = message;
+  }
+  if (!navigator.geolocation) return finish('Location unavailable. Search by town or postcode.');
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    if (id !== requestId) return;
+    const area = nearbyTown(coords);
+    if (!area) return finish('No reliable area match. Search by town or postcode.');
+    autoArea = true;
+    search.value = '';
+    state.value = area.state;
+    cities();
+    city.value = area.city;
+    page = 1;
+    render();
+    finish('Showing dealers around ' + area.city + ' based on your approximate location. Clear filters to see all.');
+  }, error => finish(error.code === 1
+    ? 'Location is off. Search manually or allow location in your browser and try again.'
+    : 'Location unavailable. Try again or search by town or postcode.'),
+  {timeout:10000, maximumAge:0, enableHighAccuracy:false});
+}
+locate.onclick = locateDealers;
+if (!search.value && !state.value && !city.value && page === 1) locateDealers();
