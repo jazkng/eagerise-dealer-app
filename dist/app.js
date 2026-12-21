@@ -52,11 +52,54 @@ $('car-product').value=[...$('car-product').options].some(o=>o.value===interest)
 // 👑 Category cards reuse this dialog without posters/specs, so reset model-only parts on every close.
 dialog.addEventListener('close',()=>{$('product-media').hidden=true;$('product-specs').hidden=true;$('product-tier').hidden=true;$('product-image').removeAttribute('src');});
 
-// Hero carousel: auto-advances every 5s, pauses while hovered/focused or when the tab is hidden,
-// and stays on the first slide for visitors who prefer reduced motion.
-(()=>{const box=$('hero-slides');if(!box)return;const slides=[...box.querySelectorAll('.slide')],dots=[...box.querySelectorAll('.slide-dots button')];let i=0,timer=null;
-const show=n=>{i=(n+slides.length)%slides.length;slides.forEach((s,k)=>s.classList.toggle('is-active',k===i));dots.forEach((d,k)=>d.setAttribute('aria-pressed',String(k===i)));};
-const stop=()=>{clearInterval(timer);timer=null;};const start=()=>{if(timer||matchMedia('(prefers-reduced-motion: reduce)').matches)return;timer=setInterval(()=>show(i+1),5000);};
-dots.forEach((d,k)=>d.onclick=()=>{show(k);stop();start();});
-box.addEventListener('mouseenter',stop);box.addEventListener('mouseleave',start);box.addEventListener('focusin',stop);box.addEventListener('focusout',start);
-document.addEventListener('visibilitychange',()=>document.hidden?stop():start());start();})();
+// Manual carousel keeps the selected model in view.
+const carousel = $('hero-slides');
+const slides = [...carousel.querySelectorAll('.slide')];
+let current = 0;
+carousel.querySelectorAll('button').forEach((button, index) => {
+  button.onclick = () => {
+    current = (current + (index ? 1 : -1) + slides.length) % slides.length;
+    slides.forEach((slide, i) => slide.hidden = i !== current);
+    carousel.querySelector('output').textContent = String(current + 1).padStart(2, '0');
+    carousel.querySelector('.track').style.setProperty('--position', current);
+  };
+});
+
+const links = [...$('nav').querySelectorAll('a')];
+const sections = links.map(link => document.querySelector(link.hash));
+function highlightSection() {
+  const active = sections.filter(section => section.getBoundingClientRect().top <= 120).at(-1);
+  links.forEach(link => {
+    if (link.hash === '#' + active?.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', highlightSection, {passive:true});
+highlightSection();
+
+// One view per page load. Filter changes use replaceState and aren't new visits.
+function initInsights() {
+  if (location.protocol !== 'https:' || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  window.vaq = window.vaq || [];
+  window.va = window.va || ((...args) => window.vaq.push(args));
+  window.va('beforeSend', event => ({ ...event, url: location.origin + '/' }));
+  window.va('pageview', { route: '/', path: '/' });
+  const script = document.createElement('script');
+  script.src = '/_vercel/insights/script.js';
+  script.dataset.disableAutoTrack = '1';
+  script.referrerPolicy = 'no-referrer';
+  script.onerror = () => { window.vaq.length = 0; window.va = () => {}; };
+  document.head.append(script);
+
+  results.addEventListener('click', event => {
+    const link = event.target.closest('.dealer-actions a');
+    if (!link) return;
+    const card = link.closest('.dealer');
+    const action = link.matches('.whatsapp') ? 'WhatsApp' : link.matches('.map-link') ? 'Maps' : 'Call';
+    window.va('event', {
+      name: 'Dealer Click',
+      data: { dealer: card.querySelector('h3').textContent, region: card.querySelector('.location').textContent, action }
+    });
+  });
+}
+initInsights();

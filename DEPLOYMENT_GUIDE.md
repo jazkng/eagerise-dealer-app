@@ -29,3 +29,6 @@ Serve `dist/`. For GitHub Pages, select a supported deployment mechanism separat
 ## Preserved preview limits
 
 Keep `noindex,nofollow`. Category pictures are conceptual AI illustrations. Dealer locations, authorization status, phone/WhatsApp availability and current product models remain subject to verification as described in README.md. This source migration does not certify them or alter contact behavior.
+
+## Private traffic reports
+In the Vercel project serving the customer domain, enable Web Analytics and verify the plan supports custom events before relying on dealer counts. Redeploy after enabling if prompted. In Analytics, filter by production hostname and date. Visitors are estimates, page views count loads, and Events → Dealer Click groups clicks by dealer, region and action (WhatsApp, Call, Maps). Repeat clicks count. This does not verify sales. No historical backfill. Privacy signals and blockers can reduce totals. Test once on the live domain and confirm both view and event in the signed-in dashboard.
