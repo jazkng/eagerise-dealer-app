@@ -44,15 +44,94 @@ html:has(dialog[open]){overflow:hidden}
 .model-card.soon{cursor:default;display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:240px}
 .model-card.soon:hover{transform:none}
 .model-card.soon .button{margin-top:12px;align-self:flex-start}
-.hero-slides{position:absolute;right:6%;top:50%;transform:translateY(-55%);width:44%;max-width:640px;z-index:1}
-.hero-slides .slide{margin:0;display:none}
-.hero-slides .slide.is-active{display:block;animation:slide-in .6s ease}
-.hero-slides img{width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:#0b1013;display:block;border-radius:8px;box-shadow:0 30px 70px #000b}
-.hero-slides figcaption{margin-top:14px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c6e86b}
-.slide-dots{display:flex;gap:4px;margin-top:6px}
-.slide-dots button{width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;position:relative}
-.slide-dots button::after{content:"";position:absolute;left:8px;right:8px;top:21px;height:3px;background:#ffffff40;border-radius:2px}
-.slide-dots button[aria-pressed="true"]::after{background:#c6e86b}
-@keyframes slide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.hero-slides .slide.is-active{animation:none}}
-@media (max-width:1100px){.hero-slides{position:relative;right:auto;top:auto;transform:none;width:100%;max-width:640px;margin-top:36px}.hero{min-height:0;padding-bottom:150px}}
+/* Excedio showroom */
+:root{--accent:#b5f735;--ink:#101315}
+body,.products{background:#f7f8fa;color:var(--ink)}
+header{height:80px}
+html{scroll-padding-top:80px}
+.logo img{width:190px;display:block}
+.nav-cta,.button,.menu{border-radius:30px;align-items:center}
+.nav-cta{background:var(--ink);color:white;gap:9px;padding:13px 21px}
+nav a:not(.nav-cta){padding:9px 0;border-bottom:2px solid transparent}
+nav a:is(:hover,[aria-current]):not(.nav-cta){border-color:#92cf20}
+.nav-cta:hover,.lime{background:var(--accent);color:#101315}
+.hero{isolation:isolate;background:#030506;min-height:clamp(565px,45vw,830px);padding:4.7vw 6% 112px;display:flex;align-items:center}
+.slide{position:absolute;inset:0;margin:0}
+.slide img{position:absolute;width:50%;height:74%;object-fit:contain;right:5%;top:9%}
+.slide:first-child img{inset:0;width:100%;height:100%;object-fit:cover;object-position:40% center}
+.slide:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030507fa,#03050799 31%,transparent 52%),linear-gradient(transparent 70%,#020405ec)}
+.hero-copy{max-width:none}
+.hero .eyebrow,.products .eyebrow{display:flex;align-items:center;gap:12px;text-transform:uppercase;margin-bottom:20px}
+.hero .eyebrow:before,.products .eyebrow:before{content:"";width:31px;height:3px;background:var(--accent);transform:skew(-30deg)}
+h1{font-size:clamp(54px,6.05vw,115px);letter-spacing:-.062em;line-height:.96;margin:0}
+em{color:var(--accent);font-style:italic}
+.hero-description{margin:22px 0 0;color:#d2d6dc;font-size:clamp(16px,1.23vw,22px);line-height:1.5}
+.actions{gap:14px;margin-top:28px}
+.actions .button{font-size:14px;gap:10px;padding:0 23px;height:52px}
+.actions span{font-size:22px;margin-left:8px}
+.outline,.controls button{border:1px solid #ffffff80;background:#080b1066;color:white}
+.outline:hover,.controls button:hover{background:white;color:black}
+.controls,.slide figcaption{position:absolute;bottom:32px;display:flex;align-items:center;gap:10px;z-index:1;height:44px}
+.controls{left:6%;font-size:12px;color:#bfc3c9;letter-spacing:1px}
+.controls button{border-radius:50%;width:44px;height:44px;font-size:21px}
+.controls output{margin-left:16px;color:white;font-weight:bold}
+.track{width:100px;height:2px;background:#ffffff47}
+.track:before{content:"";display:block;width:33.333%;height:100%;background:var(--accent);transform:translateX(calc(var(--position,0)*100%))}
+.slide figcaption{right:6%;font-size:15px;font-weight:bold}
+.slide figcaption span{font-weight:400;font-size:13px;color:#ddd;border-left:1px solid #ffffff66;padding-left:12px}
+.products{padding-top:62px}
+.products .eyebrow{margin-bottom:13px}
+.products .eyebrow:before{background:#8dca16}
+.products .section-heading{margin-bottom:28px}
+.section-heading>p{margin:0;color:#505862}
+h2{letter-spacing:-.05em}
+.model-card,.model-card:hover{background:white;border:1px solid #e4e6ea;border-radius:18px}
+.model-card:hover{box-shadow:0 14px 32px #16233812}
+.model-photo,.dealer,.vehicle-panel,dialog{border-radius:12px}
+.chip:hover{border-color:#111}
+@media(max-width:1100px){
+ header{height:74px}
+ html{scroll-padding-top:74px}
+ .slide:first-child img{object-position:34% center}
+ .actions .button{padding:0 16px;font-size:13px}
+}
+@media(max-width:850px){
+ .hero{display:block;padding:38px 6% calc(55vw + 82px)}
+ h1{font-size:clamp(44px,10.8vw,68px)}
+ h1 br:first-child{display:none}
+ .hero .eyebrow{font-size:10px;margin-bottom:16px}
+ .hero-description{font-size:15px;margin-top:16px}
+ .actions{gap:8px;margin-top:20px}
+ .actions .button{height:46px;padding:0 13px;gap:6px;font-size:12px}
+ .actions span{margin:0}
+ .slide,.slide:first-child{top:auto;height:calc(55vw + 88px)}
+ .slide img,.slide:first-child img{inset:0;width:100%;height:calc(100% - 48px);object-position:78% center}
+ .slide:after{background:linear-gradient(#030506,transparent 24%,transparent 62%,#030506 88%)}
+ .controls,.slide figcaption{bottom:15px;gap:6px}
+ .controls output{margin-left:4px}
+ .track{width:40px}
+ .slide figcaption{flex-direction:column;align-items:end;justify-content:center;font-size:13px;gap:3px}
+ .slide figcaption span{font-size:11px;border:0;padding:0}
+ .products{padding-top:40px}
+ .products .section-heading>p{margin-top:14px}
+ .model-card{padding:8px 8px 16px}
+ .logo img{width:159px}
+}
+@media(max-width:375px){
+ .actions .button{padding:0 10px;font-size:11px}
+ .track{width:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .slide:not([hidden]){animation:reveal .45s ease}
+ .track:before,.button,.controls button{transition:all .24s ease}
+ @keyframes reveal{from{opacity:.3}to{opacity:1}}
+}
+@media(min-width:651px) and (max-width:850px){
+ .menu{display:block;border:0;background:#eef2e9;padding:12px 18px}
+ nav{display:none;position:absolute;inset:74px 0 auto;padding:20px 6%;background:white}
+ nav.open{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+}
+@media(min-width:851px) and (max-width:1170px){
+ .slide:first-child img{height:46vw;object-position:30% center;mask-image:linear-gradient(black 78%,transparent)}
+ .hero{min-height:510px}
+}
