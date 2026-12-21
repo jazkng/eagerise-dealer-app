@@ -35,3 +35,6 @@ Retain the old ID, the replacement ID and the reason/date when a material decisi
 
 ## Excedio showroom redesign
 - Manual carousel with AI-generated APEX installation illustration. Product specifications and supplier posters unchanged. Vercel Web Analytics tracks page loads and Dealer Click events. Production analytics activation and custom event support require verification.
+
+## Dealer enquiry and location
+Ask about my car opens a dialog. Only applied vehicle details go into the website-attributed WhatsApp draft. With browser permission, match a listed town centre within 25 km locally. Coordinates are approximate, never store-level. Manual filters take priority. No geocoding service.
