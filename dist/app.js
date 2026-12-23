@@ -24,8 +24,69 @@ options(state,[...new Set(dealers.map(d=>d.state).filter(Boolean))].sort(),'All 
 function cities(){options(city,[...new Set(dealers.filter(d=>!state.value||d.state===state.value).map(d=>d.city).filter(Boolean))].sort(),'All cities');}
 cities();
 function el(tag,text,className){const e=document.createElement(tag);if(text)e.textContent=text;if(className)e.className=className;return e;}
-function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||'Location details coming soon','location'),el('h3',d.name),el('address',d.address||'Contact the store for its address.'));const actions=el('div',null,'dealer-actions');if(/^\+60[3-9]\d{7,9}$/.test(d.phone)){const call=el('a','Call '+d.phone.replace('+60','0'),'call');call.href='tel:'+d.phone;call.setAttribute('aria-label','Call '+d.name+' at '+d.phone);actions.append(call);}for(const number of d.mobiles||[]){const wa=el('a','WhatsApp '+number.replace('+60','0'),'call whatsapp');const message=enquiryMessage(d);wa.href='https://wa.me/'+number.replace(/\D/g,'')+'?text='+encodeURIComponent(message);wa.target='_blank';wa.rel='noopener noreferrer';wa.setAttribute('aria-label','WhatsApp '+d.name+' at '+number);actions.append(wa);}if(d.postcode&&d.address&&d.state){const map=el('a','Search on Maps ↗','map-link');map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.name+' '+d.address+' Malaysia');map.target='_blank';map.rel='noopener noreferrer';map.setAttribute('aria-label','Search for '+d.name+' on Google Maps');actions.append(map);}card.append(actions);results.append(card);} $('count').textContent=filtered.length+' '+(filtered.length===1?'dealer':'dealers')+' found';$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?'Page '+page+' of '+pages:'';document.querySelector('.pagination').hidden=filtered.length===0;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?'Enquiring about: '+interest:'';}
-search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>e.preventDefault());function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();$('filters').scrollIntoView({block:'start'});};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
+// Render one direct link per number so visitors never need a second picker.
+function contactLink(type, label, href, description) {
+  const paths = {
+    whatsapp: 'M4 17a9.5 9.5 0 1 1 3 3L2 22z M8 7c-3 3 6 12 9 9l.5-1.6-3-1.5-1.2 1.2a10 10 0 0 1-3.4-3.4l1.2-1.2-1.5-3z',
+    call: 'M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4q0 2-3 2C10 20 4 14 3 6q0-3 2-3z',
+    'map-link': 'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  };
+  const link = el('a', null, type);
+  link.href = href;
+  link.setAttribute('aria-label', description);
+  if (type !== 'call') {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', paths[type]);
+  icon.append(path);
+  link.append(icon, label);
+  return link;
+}
+
+function dealerActions(d) {
+  const actions = el('div', null, 'dealer-actions');
+  for (const number of d.mobiles || []) {
+    const href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(enquiryMessage(d));
+    const wa = contactLink('whatsapp', 'WhatsApp', href, 'WhatsApp ' + d.name + ' at ' + number);
+    const local = number.replace('+60','0').replace(/^(\d{3})(\d+)(\d{4})$/, '$1 $2 $3');
+    wa.append(el('span', local));
+    actions.append(wa);
+  }
+  if (/^\+60[3-9]\d{7,9}$/.test(d.phone)) {
+    const call = contactLink('call', 'Call', 'tel:' + d.phone, 'Call ' + d.name + ' at ' + d.phone);
+    call.append(el('span', d.phone.replace('+60','0')));
+    actions.append(call);
+  }
+  if (d.postcode && d.address && d.state) {
+    const query = encodeURIComponent(d.name + ' ' + d.address + ' Malaysia');
+    actions.append(contactLink('map-link', 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + query, 'Find ' + d.name + ' on Google Maps'));
+  }
+  return actions;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('nav').classList.contains('open')) {
+    $('menu').click();
+    $('menu').focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('header') && $('nav').classList.contains('open')) $('menu').click();
+});
+
+function showResults() {
+  $('count').focus({preventScroll:true});
+  document.querySelector('.results-bar').scrollIntoView({block:'start'});
+}
+
+function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||'Location details coming soon','location'),el('h3',d.name),el('address',d.address||'Contact the store for its address.'));const actions=dealerActions(d);card.append(actions);results.append(card);} $('count').textContent=filtered.length+' '+(filtered.length===1?'dealer':'dealers')+' found';$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?'Page '+page+' of '+pages:'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?'Enquiring about: '+interest:'';}
+search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>{e.preventDefault();search.blur();showResults()});function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();showResults();};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
 const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');let activeCard=null;document.querySelectorAll('.product-card').forEach(a=>a.onclick=e=>{e.preventDefault();activeCard=a;const key=a.hash.replace('#product-','');$('product-name').textContent=categories[key][0];$('product-description').textContent=categories[key][1];dialog.showModal();});$('close-dialog').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>activeCard?.focus());$('product-dealer').onclick=()=>{interest=$('product-name').textContent;page=1;render();dialog.close();};$('clear-interest').onclick=()=>{interest='';render();};window.addEventListener('popstate',()=>{restoreFilters();render();});$('year').textContent=new Date().getFullYear();restoreFilters();render();
 
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
@@ -45,7 +106,7 @@ vehicleForm.addEventListener('submit', e => {
   render();
   $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · Choose a dealer and tap WhatsApp.';
   carDialog.close();
-  $('dealers').scrollIntoView({block:'start'});
+  showResults();
 });
 vehicleForm.addEventListener('reset', () => {
   vehicle = null;
@@ -202,7 +263,7 @@ $('clear-empty').addEventListener('click', manualArea, true);
 window.addEventListener('popstate', manualArea, true);
 for (const id of ['previous','next']) $(id).addEventListener('click', stopLocating, true);
 
-function locateDealers() {
+function locateDealers(manual = false) {
   const id = ++requestId;
   locate.disabled = true;
   areaStatus.textContent = 'Finding a nearby dealer area on this device…';
@@ -223,11 +284,12 @@ function locateDealers() {
     city.value = area.city;
     page = 1;
     render();
+    if (manual) $('filters').scrollIntoView({block:'start'});
     finish('Showing dealers around ' + area.city + ' based on your approximate location. Clear filters to see all.');
   }, error => finish(error.code === 1
     ? 'Location is off. Search manually or allow location in your browser and try again.'
     : 'Location unavailable. Try again or search by town or postcode.'),
   {timeout:10000, maximumAge:0, enableHighAccuracy:false});
 }
-locate.onclick = locateDealers;
+locate.onclick = () => locateDealers(true);
 if (!search.value && !state.value && !city.value && page === 1) locateDealers();
