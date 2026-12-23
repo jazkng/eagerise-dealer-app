@@ -38,3 +38,6 @@ Retain the old ID, the replacement ID and the reason/date when a material decisi
 
 ## Dealer enquiry and location
 Ask about my car opens a dialog. Only applied vehicle details go into the website-attributed WhatsApp draft. With browser permission, match a listed town centre within 25 km locally. Coordinates are approximate, never store-level. Manual filters take priority. No geocoding service.
+
+## Mobile dealer directory
+Removed the requested Puchong listing. 171 stores remain, including 145 with 157 WhatsApp links. Each number has a separate button. Filter reset is beside the result count. Search submit and pagination return to results.
