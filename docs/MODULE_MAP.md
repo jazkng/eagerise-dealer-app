@@ -9,6 +9,6 @@
 | 经销商查询 | `#dealers` | `app.js`, `dealers.js` | 139 条门店记录；手选条件及分页存在 URL。授权后在设备端匹配 25 km 内最近的门店城镇中心，自动地区不写入 URL |
 | 车型询价 | `#vehicle-form` | `index.html`, `app.js` | 点击 Ask about my car 弹窗；临时浏览器状态；生成标明 www.excedio.com.my 的 WhatsApp 文案，不自动发送 |
 | 门店联络与地图 | 经销商卡片 | `app.js` | 打开电话、WhatsApp 或 Google Maps 门牌地址搜索链接（含邮编及州，不拼接店名） |
-| 支持与移动导航 | `#support`, Menu | `index.html`, `app.js`, `style.css` | 静态 FAQ 与浏览器状态 |
+| 支持与移动导航 | `#support`、手机底栏、平板 Menu | `index.html`, `app.js`, `style.css` | 静态 FAQ 与浏览器状态 |
 
 Root files are editable source. `npm run build` regenerates `dist/`; `.openai/hosting.json` retains the original ChatGPT Site identity.

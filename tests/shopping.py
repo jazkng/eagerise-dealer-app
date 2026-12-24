@@ -35,6 +35,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             [['4 64']]*2, [['2 64']]*2, [['4 64']]*3, [], [], [[],[],[],[]], []
         ]
         assert p.is_visible('#dock')==(w<851)
+        assert not p.is_visible('#menu')
+        assert p.is_visible('#language')
+        assert p.is_visible('footer a[href="#about"]')
         for lang in ['ms','zh','en']:
             p.select_option('#language',lang)
             if w<851:
