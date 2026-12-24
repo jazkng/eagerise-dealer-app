@@ -37,7 +37,10 @@ Retain the old ID, the replacement ID and the reason/date when a material decisi
 - Manual carousel with AI-generated APEX installation illustration. Product specifications and supplier posters unchanged. Vercel Web Analytics tracks page loads and Dealer Click events. Production analytics activation and custom event support require verification.
 
 ## Dealer enquiry and location
-Ask about my car opens a dialog. Only applied vehicle details go into the website-attributed WhatsApp draft. With browser permission, match a listed town centre within 25 km locally. Coordinates are approximate, never store-level. Manual filters take priority. No geocoding service.
+Ask about my car opens a dialog. Only applied vehicle details go into the website-attributed WhatsApp draft. With browser permission, rank matching dealers by straight-line distance on device before pagination. Manual filters stay in place. Only distances are kept in page memory, never customer coordinates. Hide distances restores the default order. No geocoding service.
+
+- DEALERS-20261224-001 (2026-12-24): the 25 km town filter is superseded. No verified store pins in dealers.js yet. Of 139 entries, 66 use a postcode estimate, 53 use an existing town centre, and 20 have no usable area and sort last. For precise distances, add verified numeric lat/lng pairs on the individual records. Never use estimates for navigation.
+- app.js postcodeCentres uses a filtered subset of [GeoNames Malaysian postcode data](https://github.com/symerio/postal-codes-data/blob/3a94317a6192e7e576c078538dfe665048d42edf/data/geonames/MY.txt) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Retain attribution. Excluded suspect points such as 47100 listed as Sungai Buloh instead of Puchong. Test with python tests/shopping.py after building.
 
 ## Mobile dealer directory
 Removed the requested Puchong listing. 171 stores remain, including 145 with 157 WhatsApp links. Each number has a separate button. Filter reset is beside the result count. Search submit and pagination return to results.

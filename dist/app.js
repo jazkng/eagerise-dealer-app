@@ -40,7 +40,7 @@ const search=$('search'),state=$('state'),city=$('city'),results=$('results');
 const size=9;let page=1,filtered=[];
 let interest='';
 let vehicle=null;
-let autoArea = false;
+let distances = null;
 function enquiryMessage(d) {
   return [
     t('Hi {name}! I found your store on the Excedio Malaysia website (www.excedio.com.my).', {name:d.name}),
@@ -65,7 +65,7 @@ function restoreFilters() {
 function saveFilters() {
   const u = new URL(location.href);
   const filters = {
-    q:search.value, state:autoArea ? '' : state.value, city:autoArea ? '' : city.value,
+    q:search.value, state:state.value, city:city.value,
     page:page > 1 ? String(page) : '', interest
   };
   for (const [key,value] of Object.entries(filters)) {
@@ -165,7 +165,60 @@ function showResults() {
   document.querySelector('.results-bar').scrollIntoView({block:'start'});
 }
 
-function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||t('Location details coming soon'),'location'),el('h3',d.name),el('address',d.address||t('Contact the store for its address.')));const actions=dealerActions(d);card.append(actions);results.append(card);} $('count').textContent=language.value==='en' && filtered.length===1 ? '1 dealer found' : t('{n} dealers found',{n:filtered.length});$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?t('Page {n} of {total}',{n:page,total:pages}):'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?t('Enquiring about')+' · '+displayInterest(interest):'';}
+// Keep registered names, analytics and outbound links intact. Only soften all-caps display text.
+const initials = new Set('BKK KLG YHL KRS VIP RNB TNL XRX LLL TTH HQ HKIM BBN AWF III KLC MTD OUG PSB PUJ TRP UDA GF PT DG CB RS BA'.split(' '));
+function displayText(text) {
+  return text.replace(/\b[A-Z]{2,}\b/g, word => {
+    if (initials.has(word) || (word.length === 2 && !['NO','IN','ON','LO','SG','GR'].includes(word))) return word;
+    return word[0] + word.slice(1).toLowerCase();
+  })
+    .replace(/\bNo\.\s*(?=\d)/g, 'No. ').replace(/,(?=\S)/g, ', ').replace(/,$/, '');
+}
+
+function dealerOrder(a, b) {
+  if (distances) {
+    // Missing locations follow every measurable dealer, including across page boundaries.
+    const first = distances.get(a)?.km ?? Infinity;
+    const second = distances.get(b)?.km ?? Infinity;
+    if (first !== second) return first - second;
+  }
+  return Number(Boolean(b.postcode && b.state && b.city)) - Number(Boolean(a.postcode && a.state && a.city))
+    || a.name.localeCompare(b.name);
+}
+
+function dealerCard(d) {
+  const card = el('article', null, 'dealer');
+  const meta = el('div', null, 'dealer-meta');
+  const region = [d.city,d.state].filter(Boolean);
+  card.dataset.name = d.name;
+  card.dataset.region = region.join(' / ') || t('Location details coming soon');
+  meta.append(el('p', [...new Set(region)].join(', ') || t('Location details coming soon'), 'location'));
+  if (distances) {
+    const distance = distances.get(d);
+    if (distance) {
+      const {km, estimated} = distance;
+      const value = estimated ? (km < 1 ? '< 1' : '≈ ' + Math.round(km)) : km.toFixed(1);
+      const badge = el('span', value + ' km', 'distance');
+      badge.title = t(estimated ? 'Estimated distance to the area' : 'Straight-line distance to the dealer');
+      meta.append(badge);
+    } else {
+      meta.append(el('span', t('Distance unavailable'), 'no-distance'));
+    }
+  }
+  card.append(meta, el('h3', displayText(d.name)),
+    el('address', d.address ? displayText(d.address) : t('Contact the store for its address.')), dealerActions(d));
+  return card;
+}
+
+function render() {
+  const terms = normalize(search.value).split(' ').filter(Boolean);
+  filtered = dealers.filter(d => (!state.value || d.state === state.value) && (!city.value || d.city === city.value)
+    && terms.every(term => normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(term)))
+    .sort(dealerOrder);
+  const pages = Math.max(1, Math.ceil(filtered.length / size));
+  page = Math.max(1, Math.min(page, pages));
+  results.replaceChildren(...filtered.slice((page-1)*size, page*size).map(dealerCard));
+  $('count').textContent=language.value==='en' && filtered.length===1 ? '1 dealer found' : t('{n} dealers found',{n:filtered.length});$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?t('Page {n} of {total}',{n:page,total:pages}):'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?t('Enquiring about')+' · '+displayInterest(interest):'';}
 search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>{e.preventDefault();search.blur();showResults()});function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();showResults();};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
 const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');
 let activeCard;
@@ -191,7 +244,6 @@ $('product-dealer').onclick = () => {
 $('clear-interest').onclick = () => setInterest('');
 window.addEventListener('popstate', () => {
   if (location.search === savedSearch) return;
-  manualArea();
   restoreFilters();
   syncOptions();
   render();
@@ -557,7 +609,7 @@ function initInsights() {
     const action = link.matches('.whatsapp') ? 'WhatsApp' : link.matches('.map-link') ? 'Maps' : 'Call';
     window.va('event', {
       name: 'Dealer Click',
-      data: { dealer: card.querySelector('h3').textContent, region: card.querySelector('.location').textContent, action }
+      data: { dealer: card.dataset.name, region: card.dataset.region, action }
     });
   });
 }
@@ -588,84 +640,91 @@ const townCentres = {
   'Sungai Buloh':[3.21,101.57],'Telok Panglima Garang':[2.91,101.46]
 };
 
-function nearbyTown({latitude, longitude, accuracy}) {
-  if (accuracy > 25000) return null;
-  let nearest = null, limit = 25;
+// Selected GeoNames MY postal centroids (CC BY 4.0, source in PROJECT_MEMORY.md).
+// Exclude mismatched or distant centroids. These points must never be used as map pins.
+const postcodeCentres = {
+  '10400':[5.4172,100.3233],'11900':[5.3294,100.2907],'11950':[5.3271,100.2851],
+  '14000':[5.3344,100.4673],'14200':[5.2156,100.5045],'31350':[4.5723,101.1157],
+  '40150':[3.11,101.5538],'41050':[3.0645,101.4786],'41200':[3.0232,101.4621],
+  '41400':[3.0557,101.4611],'42000':[3.0186,101.4286],'43000':[3.0094,101.7755],
+  '43100':[3.0719,101.8347],'43200':[3.0643,101.7543],'43300':[3.0383,101.7094],
+  '43650':[2.9918,101.7455],'47000':[3.1618,101.598],'47130':[2.9881,101.6053],
+  '47140':[3.0034,101.6115],'47810':[3.144,101.5875],'50470':[3.134,101.6873],
+  '52100':[3.1833,101.6584],'53300':[3.1698,101.706],'55100':[3.1331,101.7503],
+  '56100':[3.1105,101.7389],'57000':[3.1013,101.6915],'57100':[3.1093,101.6995],
+  '58200':[3.0934,101.6794],'68000':[3.1549,101.7412],'68100':[3.2251,101.6803],
+  '70100':[2.7107,101.9513],'70300':[2.7313,101.9307],'70450':[2.7724,101.9402],
+  '71300':[2.5798,102.1108],'71700':[2.8078,101.9088],'75200':[2.2115,102.241],
+  '76100':[2.3013,102.2842],'76300':[2.2867,102.1406],'77000':[2.2933,102.4146],
+  '80250':[1.5035,103.7404],'81200':[1.5249,103.6874],'81300':[1.5427,103.6487],
+  '86400':[1.8605,103.1004]
+};
+
+function validPoint(lat, lng) {
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+}
+
+function dealerDistances({latitude, longitude}) {
+  const radians = Math.PI / 180;
+  const byDealer = new Map();
   for (const dealer of dealers) {
-    const point = townCentres[dealer.city];
+    const {lat,lng,postcode,city} = dealer;
+    // 👑 Never coerce missing coordinates to zero or use an area estimate as a store coordinate.
+    const exact = validPoint(lat, lng) && !(lat === 0 && lng === 0);
+    const point = exact ? [lat,lng] : postcodeCentres[postcode] ?? townCentres[city];
     if (!point) continue;
-    const km = 111.2 * Math.hypot(point[0]-latitude,
-      (point[1]-longitude) * Math.cos(latitude * Math.PI / 180));
-    if (km < limit) {
-      nearest = dealer;
-      limit = km;
-    }
+    const [y,x] = point;
+    const h = Math.sin((y-latitude)*radians/2)**2 +
+      Math.cos(latitude*radians)*Math.cos(y*radians)*Math.sin((x-longitude)*radians/2)**2;
+    const km = 2 * 6371.0088 * Math.asin(Math.sqrt(Math.min(1,h)));
+    byDealer.set(dealer, {km, estimated:!exact});
   }
-  return nearest;
+  return byDealer;
 }
 
-const areaStatus = $('area-status');
-let areaMessage = '', areaCity = '';
-function setArea(message, town = '') {
-  areaMessage = message;
-  areaCity = town;
-  areaStatus.textContent = t(message, {city:town});
-}
 const locate = $('locate');
-let requestId = 0;
-function stopLocating() {
-  requestId++;
-  locate.disabled = false;
-  setArea('');
+let areaMessage = '';
+function setArea(message) {
+  areaMessage = message;
+  $('area-status').textContent = t(message);
+  $('distance-note').hidden = $('geo-credit').hidden = !distances;
+  locate.lastChild.data = t(distances ? 'Hide distances' : 'Use my location');
 }
-function manualArea() {
-  stopLocating();
-  autoArea = false;
-}
-search.addEventListener('input', () => {
-  stopLocating();
-  if (autoArea) {
-    autoArea = false;
-    state.value = '';
-    cities();
-  }
-}, true);
-for (const select of [state,city]) select.addEventListener('change', manualArea, true);
-$('filters').addEventListener('reset', manualArea, true);
-$('clear-empty').addEventListener('click', manualArea, true);
-
-for (const id of ['previous','next']) $(id).addEventListener('click', stopLocating, true);
 
 function locateDealers(manual = false) {
-  const id = ++requestId;
+  if (locate.disabled) return;
   locate.disabled = true;
-  setArea('Finding a nearby dealer area on this device…');
-  function finish(message, town) {
-    if (id !== requestId) return;
+  setArea('Finding your location…');
+  function finish(message) {
     locate.disabled = false;
-    setArea(message, town);
+    setArea(message);
   }
   if (!navigator.geolocation) return finish('Location unavailable. Search by town or postcode.');
   navigator.geolocation.getCurrentPosition(({coords}) => {
-    if (id !== requestId) return;
-    const area = nearbyTown(coords);
-    if (!area) return finish('No reliable area match. Search by town or postcode.');
-    autoArea = true;
-    search.value = '';
-    state.value = area.state;
-    cities();
-    city.value = area.city;
-    page = 1;
+    // 👑 A coarse network fix can put someone in another town.
+    if (!validPoint(coords.latitude,coords.longitude) || coords.accuracy > 25000) {
+      return finish('Location too imprecise. Try again or search by town or postcode.');
+    }
+    // Keep only computed distances in memory. Filters may have changed during the permission prompt.
+    distances = dealerDistances(coords);
+    if (manual) page = 1;
+    finish('');
     render();
-    if (manual) $('filters').scrollIntoView({block:'start'});
-    finish('Showing dealers around {city} based on your approximate location. Clear filters to see all.', area.city);
+    if (manual) showResults();
   }, error => finish(error.code === 1
     ? 'Location is off. Search manually or allow location in your browser and try again.'
     : 'Location unavailable. Try again or search by town or postcode.'),
-  {timeout:10000, maximumAge:0, enableHighAccuracy:false});
+  {timeout:10000, maximumAge:0, enableHighAccuracy:true});
 }
-locate.onclick = () => locateDealers(true);
-if (!search.value && !state.value && !city.value && page === 1) locateDealers();
+locate.onclick = () => {
+  if (!distances) return locateDealers(true);
+  distances = null;
+  page = 1;
+  setArea('');
+  render();
+};
+// Preserve a deep link to a specific page, but allow sorting within shared filters.
+if (page === 1) locateDealers();
 
 language.onchange = () => {
   try { localStorage.setItem('excedio-language', language.value); } catch {}
@@ -675,7 +734,7 @@ language.onchange = () => {
   }
   state.options[0].text = t('All states');
   city.options[0].text = t('All cities');
-  setArea(areaMessage, areaCity);
+  setArea(areaMessage);
   if (vehicle) {
     $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · ' + t('Choose a dealer and tap WhatsApp.');
   } else {

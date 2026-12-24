@@ -6,7 +6,7 @@
 | 产品（分类筛选 + 型号阵容） | `#products` | `products.js`, `app.js`, `assets/products/*.webp` | 分类及屏幕尺寸筛选 7 款型号及 2 个品牌系列（Excedio 多媒体与 Clif Designs 音响）；无型号的分类显示「Coming soon」并可直接问经销商；型号、屏幕尺寸、RAM 与存储组合或分类带入 WhatsApp 询价 |
 | 产品对比及配置 | #comparison、#product-dialog | products.js、app.js | 两款并排查看；仅按提供的尺寸和内存组合选配，不做车型推荐 |
 | 三语和底部导航 | #language、#dock | assets/languages.js、index.html、app.js、style.css | 英文、简体中文、马来文；只将语言偏好保存到 localStorage |
-| 经销商查询 | `#dealers` | `app.js`, `dealers.js` | 139 条门店记录；手选条件及分页存在 URL。授权后在设备端匹配 25 km 内最近的门店城镇中心，自动地区不写入 URL |
+| 经销商查询 | `#dealers` | `app.js`, `dealers.js` | 139 条门店记录；手选条件及分页存在 URL。授权后在设备端按直线距离排序再分页。优先用门店坐标，缺失时标明邮区或城镇估算（119 家），位置未知排末尾（20 家）。顾客位置与距离不写入 URL、持久存储或分析事件 |
 | 车型询价 | `#vehicle-form` | `index.html`, `app.js` | 点击 Ask about my car 弹窗；临时浏览器状态；生成标明 www.excedio.com.my 的 WhatsApp 文案，不自动发送 |
 | 门店联络与地图 | 经销商卡片 | `app.js` | 打开电话、WhatsApp 或 Google Maps 门牌地址搜索链接（含邮编及州，不拼接店名） |
 | 支持与移动导航 | `#support`、手机底栏、平板 Menu | `index.html`, `app.js`, `style.css` | 静态 FAQ 与浏览器状态 |
