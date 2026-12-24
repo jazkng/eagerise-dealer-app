@@ -47,3 +47,6 @@ Removed 32 exact matches. 139 dealers remain, 119 with 129 WhatsApp links. Dual 
 
 ## Brand ranges
 Added two brochure-based range entries alongside seven models. Both use AI illustrations. WhatsApp preserves the Clif Designs brand and Excedio website attribution.
+
+## Product size guide
+Six entries expose documented screen choices. Optional selections carry through the vehicle form and WhatsApp. Screen sizes do not imply vehicle fit.
