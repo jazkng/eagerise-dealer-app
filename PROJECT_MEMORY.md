@@ -65,3 +65,6 @@ Compare two catalogue entries, change either column, and configure one to enquir
 
 ## Mobile header
 At widths up to 850px the bottom dock replaces Menu. Language stays in the header and Our Brand remains in the footer. Tablet Menu remains available at 851–1050px.
+
+## Mobile catalogue
+- CATALOGUE-20261224-001 (2026-12-24, mobile UI, implemented): compact category icons and size controls each occupy one row up to 850px. The dock provides comparison. Keep the original full category names for enquiries. The globe and current language sit under a native select with a 44px touch height. Source: index.html, style.css, app.js and tests/shopping.py. Next check on a physical phone when available.

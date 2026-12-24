@@ -41,9 +41,30 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         for lang in ['ms','zh','en']:
             p.select_option('#language',lang)
             if w<851:
+                assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
+                assert not p.is_visible('#compare-open')
+                for group in ['category-filter','size-filter']:
+                    assert p.eval_on_selector_all(f'#{group} button', """buttons => {
+                        const rects = buttons.map(b => b.getBoundingClientRect());
+                        return rects.length===5 && rects.every(r => r.top===rects[0].top &&
+                            r.width>=44 && r.height>=44 && r.right<=innerWidth);
+                    }""")
                 for dest in ['support','home','products']:
                     p.click(f'#dock a[href="#{dest}"]')
                     p.wait_for_selector(f'#dock a[href="#{dest}"][aria-current]')
+            categories=p.locator('#category-filter button')
+            sizes=p.locator('#size-filter button')
+            for i, count in [(1,6),(2,2),(3,0),(4,1),(0,9)]:
+                categories.nth(i).click()
+                assert categories.nth(i).get_attribute('aria-pressed')=='true'
+                assert p.locator('button.model-card').count()==count
+                assert p.is_visible('.model-card.soon')==(count==0)
+            categories.nth(4).click()
+            sizes.nth(3).click()
+            assert categories.first.get_attribute('aria-pressed')=='true'
+            assert p.locator('.card-sizes .matched').all_inner_texts()==['12.3″']*4
+            sizes.first.click()
+            assert p.locator('button.model-card').count()==9
             p.click('#dock-compare' if w<851 else '#compare-open')
             assert p.is_visible('#comparison')
             p.select_option('#compare-a','apex-7870')
