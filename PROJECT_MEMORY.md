@@ -74,3 +74,7 @@ At widths up to 850px the bottom dock replaces Menu. Language stays in the heade
 
 ## Shared language selector
 - HEADER-20261224-001 (2026-12-24, navigation, implemented): desktop, tablet and phone use the same globe, current language and native select. Keep the 44px target and keyboard focus ring. Source: style.css and tests/shopping.py. Check with a physical device when available.
+
+## Responsive visual refresh
+- DESIGN-20261225-001 (2026-12-25 MYT, catalogue and brand, pending merge): keep supplier posters in product details. The nine catalogue and comparison thumbnails and three cockpit scenes are illustrations, not installation evidence. The About switcher links to Audio, Screens and 360° and clears any previous size filter. The local Manrope Latin font includes its OFL. Source: index.html, assets, app.js, style.css. Next replace the labeled concept images and captions with owner-supplied installation photography when available.
+- DESIGN-20261225-002 (2026-12-25 MYT, browser verification, verified): lint, static build, Chromium shopping flow at 320/390/1440 in all three languages, synthetic swipes, scene navigation, FAQ toggles, original poster handoff, dealer distance fallback and order passed. Source: tests/shopping.py and local checks. Next verify production deployment separately and check real devices when available.
