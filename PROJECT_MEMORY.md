@@ -53,3 +53,6 @@ Six entries expose documented screen choices. Optional selections carry through 
 
 ## Screen filter
 Product size filters use the same sizes as the detail dialog. Selected sizes carry into enquiries. Selecting an incompatible category clears the size and vice versa.
+
+## Dealer maps
+Google Maps searches the street address with postcode, city and state, without the registered business name. A street address can resolve to a building rather than a business listing.
