@@ -68,3 +68,6 @@ At widths up to 850px the bottom dock replaces Menu. Language stays in the heade
 
 ## Mobile catalogue
 - CATALOGUE-20261224-001 (2026-12-24, mobile UI, implemented): compact category icons and size controls each occupy one row up to 850px. The dock provides comparison. Keep the original full category names for enquiries. The globe and current language sit under a native select with a 44px touch height. Source: index.html, style.css, app.js and tests/shopping.py. Next check on a physical phone when available.
+
+## Desktop catalogue and dealer directory
+- CATALOGUE-20261224-002 (2026-12-24, responsive layout, implemented): all widths share the five category icons and short localized labels. Desktop shows sizes beside categories and Compare next to Products. Dealer results use divided rows with full addresses and direct icon/number links. Desktop puts available distance estimates in a separate column. Source: index.html, app.js, style.css, tests/shopping.py. Next check on a physical phone when available.

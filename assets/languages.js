@@ -126,6 +126,7 @@ const translations = {
   "Coming soon": ["即将推出","Akan datang"],
   "Ask a dealer ↗": ["咨询门店 ↗","Tanya pengedar ↗"],
   "Explore driving cameras and discuss recording features and installation with your dealer.": ["向经销商了解行车记录仪的录像功能与安装细节。","Tanya pengedar tentang ciri rakaman dan pemasangan kamera kereta."],
+  "Maps": ["地图","Peta"],
   "Call": ["拨电","Telefon"],
   "Location details coming soon": ["地点更新中","Lokasi akan dikemas kini"],
   "Contact the store for its address.": ["请向门店查询地址。","Hubungi kedai untuk alamat."],
