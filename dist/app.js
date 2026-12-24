@@ -94,6 +94,7 @@ function contactLink(type, label, href, description) {
   };
   const link = el('a', null, type);
   link.href = href;
+  link.title = label;
   link.setAttribute('aria-label', description);
   if (type !== 'call') {
     link.target = '_blank';
@@ -106,7 +107,8 @@ function contactLink(type, label, href, description) {
   const path = document.createElementNS(ns, 'path');
   path.setAttribute('d', paths[type]);
   icon.append(path);
-  link.append(icon, label);
+  link.append(icon);
+  if (type === 'map-link') link.append(el('span', t('Maps')));
   return link;
 }
 
@@ -136,7 +138,8 @@ function dealerActions(d) {
   }
   if (/^\+60[3-9]\d{7,9}$/.test(d.phone)) {
     const call = contactLink('call', t('Call'), 'tel:' + d.phone, t('Call') + ' ' + d.name + ' · ' + d.phone);
-    call.append(el('span', d.phone.replace('+60','0')));
+    const local = d.phone.replace('+60','0').replace(/^(0[3-9])(\d{3,4})(\d{4})$/, '$1 $2 $3');
+    call.append(el('span', local));
     actions.append(call);
   }
   if (d.postcode && d.address && d.state) {
@@ -189,11 +192,10 @@ function dealerOrder(a, b) {
 
 function dealerCard(d) {
   const card = el('article', null, 'dealer');
-  const meta = el('div', null, 'dealer-meta');
   const region = [d.city,d.state].filter(Boolean);
   card.dataset.name = d.name;
   card.dataset.region = region.join(' / ') || t('Location details coming soon');
-  meta.append(el('p', [...new Set(region)].join(', ') || t('Location details coming soon'), 'location'));
+  card.append(el('h3', displayText(d.name)));
   if (distances) {
     const distance = distances.get(d);
     if (distance) {
@@ -201,13 +203,17 @@ function dealerCard(d) {
       const value = estimated ? (km < 1 ? '< 1' : '≈ ' + Math.round(km)) : km.toFixed(1);
       const badge = el('span', value + ' km', 'distance');
       badge.title = t(estimated ? 'Estimated distance to the area' : 'Straight-line distance to the dealer');
-      meta.append(badge);
+      card.append(badge);
     } else {
-      meta.append(el('span', t('Distance unavailable'), 'no-distance'));
+      card.append(el('span', t('Distance unavailable'), 'no-distance'));
     }
   }
-  card.append(meta, el('h3', displayText(d.name)),
-    el('address', d.address ? displayText(d.address) : t('Contact the store for its address.')), dealerActions(d));
+  // The address already includes the area. Expand abbreviations for display only.
+  const address = displayText(d.address || '')
+    .replace(/\bK\.L\.?$/i, 'Kuala Lumpur')
+    .replace(/\bN\.S\.?$/i, 'Negeri Sembilan');
+  const lines = [address, !region.length && t('Location details coming soon')].filter(Boolean);
+  card.append(el('address', lines.join(' · ') || t('Contact the store for its address.')), dealerActions(d));
   return card;
 }
 
@@ -450,19 +456,16 @@ const compactCategories = {
 
 function localizeFilter(button) {
   const label = button.dataset.label;
-  button.querySelector('.filter-name').textContent = t(label);
-  if (compactCategories[label]) {
-    button.querySelector('.compact-name').textContent = t(compactCategories[label][0]);
-    button.title = t(label);
-  }
+  const category = compactCategories[label];
+  button.querySelector('.filter-name').textContent = t(category ? category[0] : label);
+  if (category) button.title = t(label);
 }
 
-function addFilter(group, label, count, onSelect) {
+function addFilter(group, label, onSelect) {
   const button = el('button', null, 'chip');
   button.dataset.label = label;
   button.type = 'button';
   button.setAttribute('aria-controls', 'lineup-grid');
-  button.append(el('span', null, 'filter-name'));
   if (compactCategories[label]) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -471,9 +474,9 @@ function addFilter(group, label, count, onSelect) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', compactCategories[label][1]);
     svg.append(path);
-    button.append(svg, el('span', null, 'compact-name'));
+    button.append(svg);
   }
-  if (count) button.append(el('span', String(count), 'chip-count'));
+  button.append(el('span', null, 'filter-name'));
   localizeFilter(button);
   button.onclick = () => { onSelect(); renderLineup(); };
   group.append(button);
@@ -482,13 +485,13 @@ function addFilter(group, label, count, onSelect) {
 
 const categoryButtons = ['', ...categoryNames].map(name => {
   const items = lineup.filter(p => !name || p.category === name);
-  return addFilter($('category-filter'), name || 'All', items.length, () => {
+  return addFilter($('category-filter'), name || 'All', () => {
     activeCategory = name;
     if (!name || !items.some(p => p.sizes?.includes(activeSize))) activeSize = null;
   });
 });
 const sizeButtons = [null, ...screenSizes].map(size =>
-  addFilter($('size-filter'), size ? size + '″' : 'All sizes', 0, () => {
+  addFilter($('size-filter'), size ? size + '″' : 'All sizes', () => {
     activeSize = activeSize === size ? null : size;
     // A screen choice from a non-screen category should still return products.
     if (activeSize && !lineup.some(p => p.category === activeCategory && p.sizes?.includes(activeSize))) {

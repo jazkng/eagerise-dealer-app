@@ -43,15 +43,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             if w<851:
                 assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
                 assert not p.is_visible('#compare-open')
-                for group in ['category-filter','size-filter']:
-                    assert p.eval_on_selector_all(f'#{group} button', """buttons => {
-                        const rects = buttons.map(b => b.getBoundingClientRect());
-                        return rects.length===5 && rects.every(r => r.top===rects[0].top &&
-                            r.width>=44 && r.height>=44 && r.right<=innerWidth);
-                    }""")
                 for dest in ['support','home','products']:
                     p.click(f'#dock a[href="#{dest}"]')
                     p.wait_for_selector(f'#dock a[href="#{dest}"][aria-current]')
+            assert p.locator('#category-filter svg:visible').count()==5
+            assert p.is_visible('#compare-open')==(w>850)
+            for group in ['category-filter','size-filter']:
+                assert p.eval_on_selector_all(f'#{group} button', """buttons => {
+                    const rects = buttons.map(b => b.getBoundingClientRect());
+                    return rects.length===5 && rects.every(r => r.top===rects[0].top &&
+                        r.width>=44 && r.height>=44 && r.right<=innerWidth);
+                }""")
             categories=p.locator('#category-filter button')
             sizes=p.locator('#size-filter button')
             for i, count in [(1,6),(2,2),(3,0),(4,1),(0,9)]:
@@ -132,6 +134,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert p.is_visible('#distance-note') and '101.75' not in p.url
         assert p.locator('.dealer h3').first.inner_text()=='BKK 118 Trading'
         assert p.locator('.distance').first.inner_text()=='< 1 km'
+        assert p.locator('.dealer').first.locator('a.whatsapp').count()==2
+        assert p.eval_on_selector('.dealer', """row => {
+            const links = [...row.querySelectorAll('.dealer-actions a')];
+            return links.length===3 && links.every(link => {
+                const r = link.getBoundingClientRect();
+                return link.getAttribute('aria-label') && r.height>=44 && r.width>=44 &&
+                    r.top===links[0].getBoundingClientRect().top && r.right<=innerWidth &&
+                    link.clientWidth>=link.scrollWidth;
+            });
+        }""")
+        assert 'Kuala Lumpur' in p.locator('.dealer address').first.inner_text()
+        assert 'WhatsApp' in p.locator('.dealer a').first.get_attribute('aria-label')
         ordered=p.evaluate('filtered.map(d=>distances.get(d)?.km ?? null)')
         known=[km for km in ordered if km is not None]
         assert ordered==sorted(known)+[None]*(len(ordered)-len(known))
