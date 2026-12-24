@@ -49,6 +49,21 @@ function contactLink(type, label, href, description) {
   return link;
 }
 
+// A long registered business name can pull unrelated matches from other states.
+// Search for the premises and keep the directory name on the card.
+function mapAddress({address, postcode, city, state}) {
+  const street = address.trim()
+    .replace(/^NO\.\s*(?=\d)/i, '')
+    .replace(/[.,\s]+$/, '')
+    .replace(/\b(?:K\.\s*L|N\.\s*S|SEL|(?:Pulau )?Pinang)$/i, state);
+  const parts = [street];
+  if (!street.includes(postcode)) parts.push(postcode);
+  if (city && !street.toLowerCase().includes(city.toLowerCase())) parts.push(city);
+  if (!parts.at(-1).toLowerCase().endsWith(state.toLowerCase())) parts.push(state);
+  parts.push('Malaysia');
+  return parts.join(', ');
+}
+
 function dealerActions(d) {
   const actions = el('div', null, 'dealer-actions');
   for (const number of d.mobiles || []) {
@@ -64,7 +79,7 @@ function dealerActions(d) {
     actions.append(call);
   }
   if (d.postcode && d.address && d.state) {
-    const query = encodeURIComponent(d.name + ' ' + d.address + ' Malaysia');
+    const query = encodeURIComponent(mapAddress(d));
     actions.append(contactLink('map-link', 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + query, 'Find ' + d.name + ' on Google Maps'));
   }
   return actions;
