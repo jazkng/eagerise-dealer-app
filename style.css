@@ -180,7 +180,7 @@ h2{letter-spacing:-.05em}
 .dealer h3{font-size:18px;line-height:1.28;letter-spacing:-.025em;margin-bottom:8px}
 .dealer address{font-size:13px;line-height:1.55;color:#586462;overflow-wrap:anywhere;margin-bottom:18px}
 .dealer .dealer-actions{display:grid;gap:8px}
-.dealer-actions a{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;background:#f1f5f4;color:#1c3630;line-height:1.4}
+.dealer-actions a{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;background:#f1f5f4;color:#1c3630;line-height:1.4}
 .dealer-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
 .dealer-actions .whatsapp{background:#08784f;color:white}
 .dealer-actions .whatsapp svg{width:22px;height:22px}
@@ -210,7 +210,18 @@ h2{letter-spacing:-.05em}
  .product-thumbs .thumb{flex-shrink:0}
 }
 @media(max-width:370px){
- .dealer-actions a{font-size:13px;gap:6px;padding:10px}
+ .dealer-actions a{font-size:13px;gap:6px;padding:6px}
  .dealer-actions a span{font-size:12px}
  .dealer-tools button{flex-basis:120px}
+}
+
+.dealer-actions:has(.whatsapp + .whatsapp){grid-template-columns:repeat(2,minmax(0,1fr))}
+.dealer-actions :is(.call,.map-link){grid-column:1/-1}
+.dealer-actions:has(.whatsapp + .whatsapp) .whatsapp{
+  display:grid;grid-template-columns:auto auto;justify-content:center;
+  gap:1px 5px;padding:5px 2px;font-size:12px;line-height:1.25;
+}
+.dealer-actions .whatsapp svg{width:17px;height:17px}
+.dealer-actions:has(.whatsapp + .whatsapp) .whatsapp span{
+  grid-column:1/-1;margin:0;text-align:center;font-size:12px;
 }
