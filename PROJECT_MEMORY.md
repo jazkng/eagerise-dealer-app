@@ -50,3 +50,6 @@ Added two brochure-based range entries alongside seven models. Both use AI illus
 
 ## Product size guide
 Six entries expose documented screen choices. Optional selections carry through the vehicle form and WhatsApp. Screen sizes do not imply vehicle fit.
+
+## Screen filter
+Product size filters use the same sizes as the detail dialog. Selected sizes carry into enquiries. Selecting an incompatible category clears the size and vice versa.
