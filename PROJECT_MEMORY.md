@@ -44,3 +44,6 @@ Removed the requested Puchong listing. 171 stores remain, including 145 with 157
 
 ## Compact contacts
 Removed 32 exact matches. 139 dealers remain, 119 with 129 WhatsApp links. Dual contacts share a row.
+
+## Brand ranges
+Added two brochure-based range entries alongside seven models. Both use AI illustrations. WhatsApp preserves the Clif Designs brand and Excedio website attribution.
