@@ -56,3 +56,6 @@ Product size filters use the same sizes as the detail dialog. Selected sizes car
 
 ## Dealer maps
 Google Maps searches the street address with postcode, city and state, without the registered business name. A street address can resolve to a building rather than a business listing.
+
+## Product comparison, configuration and languages
+Compare two catalogue entries, change either column, and configure one to enquire. RAM/storage pairs for five players are grouped by supported screen sizes in products.js. No vehicle matching. Language preference (en, zh, ms) stays in local storage. The model, optional size and memory selection travel together through the existing interest query parameter and into localised WhatsApp drafts. Vehicle details remain on the page. Mobile quick navigation preserves the current dealer area.
