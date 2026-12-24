@@ -41,3 +41,6 @@ Ask about my car opens a dialog. Only applied vehicle details go into the websit
 
 ## Mobile dealer directory
 Removed the requested Puchong listing. 171 stores remain, including 145 with 157 WhatsApp links. Each number has a separate button. Filter reset is beside the result count. Search submit and pagination return to results.
+
+## Compact contacts
+Removed 32 exact matches. 139 dealers remain, 119 with 129 WhatsApp links. Dual contacts share a row.
