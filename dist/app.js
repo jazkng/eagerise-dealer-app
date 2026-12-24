@@ -28,6 +28,7 @@ for (const attribute of ['aria-label','alt','label','placeholder']) {
   });
 }
 function localizePage() {
+  document.getElementById('language-code').textContent = language.selectedOptions[0].text;
   document.documentElement.lang = language.value === 'zh' ? 'zh-Hans' : language.value;
   document.title = t('EXCEDIO — Smart Technology in Motion');
   labels.forEach(update => update());
@@ -439,12 +440,41 @@ function posterIndex(product, size) {
   return Math.max(0, product.images.findIndex(src => src.endsWith(suffix)));
 }
 
+const compactCategories = {
+  'All': ['All', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  'Smart Multimedia': ['Media', 'M4 4h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Z M10 8l5 3.5-5 3.5Z M8 22h8'],
+  '360° Vision': ['360°', 'M8 17C4.4 16.2 1.5 14.5 1.5 12c0-3 4.7-5.5 10.5-5.5S22.5 9 22.5 12c0 2.7-3.4 4.9-8.5 5.4 M17 14l-3.5 3.5L17 21 M15 11.5a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
+  'Driving Safety': ['Safety', 'M12 2 3.5 5v6c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5Z M8 11.5l3 3 5-6'],
+  'Car Audio': ['Audio', 'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2Z M16.5 14.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0Z M13.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z']
+};
+
+function localizeFilter(button) {
+  const label = button.dataset.label;
+  button.querySelector('.filter-name').textContent = t(label);
+  if (compactCategories[label]) {
+    button.querySelector('.compact-name').textContent = t(compactCategories[label][0]);
+    button.title = t(label);
+  }
+}
+
 function addFilter(group, label, count, onSelect) {
-  const button = el('button', t(label), 'chip');
+  const button = el('button', null, 'chip');
   button.dataset.label = label;
   button.type = 'button';
   button.setAttribute('aria-controls', 'lineup-grid');
+  button.append(el('span', null, 'filter-name'));
+  if (compactCategories[label]) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', compactCategories[label][1]);
+    svg.append(path);
+    button.append(svg, el('span', null, 'compact-name'));
+  }
   if (count) button.append(el('span', String(count), 'chip-count'));
+  localizeFilter(button);
   button.onclick = () => { onSelect(); renderLineup(); };
   group.append(button);
   return button;
@@ -730,7 +760,7 @@ language.onchange = () => {
   try { localStorage.setItem('excedio-language', language.value); } catch {}
   localizePage();
   for (const button of [...categoryButtons, ...sizeButtons]) {
-    button.firstChild.data = t(button.dataset.label);
+    localizeFilter(button);
   }
   state.options[0].text = t('All states');
   city.options[0].text = t('All cities');
