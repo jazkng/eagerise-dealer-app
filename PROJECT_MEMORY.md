@@ -59,3 +59,6 @@ Google Maps searches the street address with postcode, city and state, without t
 
 ## Product comparison, configuration and languages
 Compare two catalogue entries, change either column, and configure one to enquire. RAM/storage pairs for five players are grouped by supported screen sizes in products.js. No vehicle matching. Language preference (en, zh, ms) stays in local storage. The model, optional size and memory selection travel together through the existing interest query parameter and into localised WhatsApp drafts. Vehicle details remain on the page. Mobile quick navigation preserves the current dealer area.
+
+## Mobile header
+At widths up to 850px the bottom dock replaces Menu. Language stays in the header and Our Brand remains in the footer. Tablet Menu remains available at 851–1050px.

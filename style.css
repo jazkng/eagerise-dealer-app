@@ -296,6 +296,7 @@ h2{letter-spacing:-.05em}
  #nav a{min-height:44px;display:flex;align-items:center}
 }
 @media(max-width:850px){
+ #menu,#nav.open{display:none}
  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  #dock{position:fixed;z-index:19;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 2px calc(4px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e7e3;box-shadow:0 -4px 24px #1421160c}
@@ -313,7 +314,6 @@ h2{letter-spacing:-.05em}
  header{padding-inline:4%}
  header .logo img{width:min(40vw,155px)}
  #language{max-width:77px}
- .menu{padding-inline:10px;font-size:13px;margin-left:5px}
  :lang(ms) .actions .button{padding-inline:9px}
  :lang(ms) .model-series{font-size:19px}
  :lang(ms) .slide figcaption span{font-size:10px}

@@ -155,6 +155,11 @@ document.addEventListener('click', event => {
   if (!event.target.closest('header') && $('nav').classList.contains('open')) $('menu').click();
 });
 
+// Close the tablet menu when rotating into a layout with its own navigation.
+matchMedia('(850px < width <= 1050px)').addEventListener('change', event => {
+  if (!event.matches && $('nav').classList.contains('open')) $('menu').click();
+});
+
 function showResults() {
   $('count').focus({preventScroll:true});
   document.querySelector('.results-bar').scrollIntoView({block:'start'});
