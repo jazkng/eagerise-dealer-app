@@ -87,7 +87,7 @@ function showResults() {
 
 function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||'Location details coming soon','location'),el('h3',d.name),el('address',d.address||'Contact the store for its address.'));const actions=dealerActions(d);card.append(actions);results.append(card);} $('count').textContent=filtered.length+' '+(filtered.length===1?'dealer':'dealers')+' found';$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?'Page '+page+' of '+pages:'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?'Enquiring about: '+interest:'';}
 search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>{e.preventDefault();search.blur();showResults()});function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();showResults();};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
-const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');let activeCard=null;document.querySelectorAll('.product-card').forEach(a=>a.onclick=e=>{e.preventDefault();activeCard=a;const key=a.hash.replace('#product-','');$('product-name').textContent=categories[key][0];$('product-description').textContent=categories[key][1];dialog.showModal();});$('close-dialog').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>activeCard?.focus());$('product-dealer').onclick=()=>{interest=$('product-name').textContent;page=1;render();dialog.close();};$('clear-interest').onclick=()=>{interest='';render();};window.addEventListener('popstate',()=>{restoreFilters();render();});$('year').textContent=new Date().getFullYear();restoreFilters();render();
+const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');let activeCard=null;document.querySelectorAll('.product-card').forEach(a=>a.onclick=e=>{e.preventDefault();activeCard=a;const key=a.hash.replace('#product-','');$('product-name').textContent=categories[key][0];$('product-description').textContent=categories[key][1];dialog.showModal();});$('close-dialog').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>activeCard?.focus());$('product-dealer').onclick=()=>{interest=dialog.dataset.enquiry || $('product-name').textContent;page=1;render();dialog.close();};$('clear-interest').onclick=()=>{interest='';render();};window.addEventListener('popstate',()=>{restoreFilters();render();});$('year').textContent=new Date().getFullYear();restoreFilters();render();
 
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
 for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':'Please enter your car details.'));
@@ -125,12 +125,54 @@ const clearProduct=$('clear-interest').onclick;$('clear-interest').onclick=()=>{
 const lineup=window.EXCEDIO_PRODUCTS||[];
 const modelName=p=>p.series+(p.code.startsWith('Model ')?' '+p.code.slice(6):' '+p.code);
 function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=modelName(p)+' image '+(i+1)+' of '+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
-function openModel(p,card){activeCard=card;$('product-name').textContent=modelName(p);$('product-tier').textContent=p.tier+' — '+p.tagline;$('product-tier').hidden=false;$('product-description').textContent=p.description;
+function sizeName(product, size) {
+  return modelName(product) + ' · ' + size + '″';
+}
+
+function setupSizes(product) {
+  const sizes = product.sizes || [];
+  $('size-guide').hidden = !sizes.length;
+  function select(size) {
+    dialog.dataset.enquiry = size ? sizeName(product, size) : modelName(product);
+    $('fit-note').textContent = size ? size + '″ selected · Check fit & price' : 'Check fit & price with a dealer';
+    [...$('sizes').children].forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(sizes[i] === size));
+    });
+    if (size && product.images.length > 1) {
+      const index = product.images.findIndex(src => src.endsWith('-' + String(size).replace('.', '-') + '.webp'));
+      showImage(product, Math.max(0, index));
+    }
+  }
+  $('sizes').replaceChildren(...sizes.map((size, i) => {
+    const button = el('button', size + '″');
+    if (product.sizeLabels) button.append(el('small', product.sizeLabels[i]));
+    button.onclick = () => select(button.getAttribute('aria-pressed') === 'true' ? null : size);
+    return button;
+  }));
+  select(null);
+}
+
+function openModel(p, card) {
+  activeCard = card;
+  $('product-name').textContent = modelName(p);
+  $("product-tier").hidden = false;
+  $('product-tier').textContent = p.tier;
+  $('detail-lead').textContent = p.tagline;
+  $('product-description').textContent = p.description;
+  setupSizes(p);
  $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label','Show poster '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
  showImage(p,0);$('product-media').hidden=false;
  $('product-specs').replaceChildren(...p.specs.flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
- dialog.showModal();}
-function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[0];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));card.onclick=()=>openModel(p,card);return card;}
+ dialog.showModal();
+ dialog.querySelector('.detail-body').scrollTop = 0;
+}
+function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[0];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));if (p.sizes) {
+    const sizes = el('div', null, 'card-sizes');
+    sizes.append(...p.sizes.map(size => el('span', size + '″')));
+    card.querySelector('.model-tagline').before(sizes);
+  }
+  card.onclick=()=>openModel(p,card);
+  return card;}
 // Categories double as filters. Categories without listings
 // show an "ask a dealer" card instead of an empty grid.
 const categoryNames=Object.values(categories).map(c=>c[0]);let activeCategory='';
@@ -139,7 +181,10 @@ function renderLineup(){const shown=lineup.filter(p=>!activeCategory||p.category
  $('lineup-grid').replaceChildren(...shown.map(modelCard),...(activeCategory&&!shown.length?[soonCard(activeCategory)]:[]));
  $('category-filter').replaceChildren(...['',...categoryNames].map(name=>{const n=lineup.filter(p=>!name||p.category===name).length;const b=el('button',null,'chip');b.type='button';b.append(name||'All');if(n)b.append(el('span',String(n),'chip-count'));b.setAttribute('aria-pressed',String(name===activeCategory));b.onclick=()=>{activeCategory=name;renderLineup();};return b;}));}
 renderLineup();
-$('model-options').replaceChildren(...lineup.map(p=>new Option(modelName(p),modelName(p))));
+$('model-options').replaceChildren(...lineup.flatMap(p => [
+  new Option(modelName(p),modelName(p)),
+  ...(p.sizes || []).map(size => new Option(sizeName(p,size), sizeName(p,size)))
+]));
 $('car-product').value=[...$('car-product').options].some(o=>o.value===interest)?interest:'';
 // 👑 Category cards reuse this dialog without posters/specs, so reset model-only parts on every close.
 dialog.addEventListener('close',()=>{$('product-media').hidden=true;$('product-specs').hidden=true;$('product-tier').hidden=true;$('product-image').removeAttribute('src');});
