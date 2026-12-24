@@ -280,9 +280,13 @@ h2{letter-spacing:-.05em}
 
 .card-sizes .matched{background:#172319;color:var(--accent)}
 /* Language and compact navigation */
-.language-picker{margin-left:auto;position:relative}
-.language-picker svg,#language-code{display:none}
-#language{width:auto;min-height:44px;padding:0 9px;border-radius:24px;background:#f3f5f3;border-color:#dfe4df;font-size:14px;font-weight:600;color:#182421}
+/* Keep the native language picker and its full touch target over the compact label. */
+.language-picker{margin-left:auto;position:relative;display:flex;align-items:center;justify-content:space-between;min-width:60px;height:44px;gap:4px;border-radius:8px}
+.language-picker svg{display:block;width:16px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.language-picker svg:last-child{width:10px}
+#language-code{display:block;font-size:13px;font-weight:600}
+#language{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.language-picker:has(:focus-visible){outline:2px solid #56851c;outline-offset:1px}
 #nav{order:2;margin-left:26px;gap:clamp(14px,2vw,35px)}
 #dock{display:none}
 :lang(zh-Hans) :is(h1,h2,.model-series){letter-spacing:0;line-height:1.15}
@@ -312,13 +316,6 @@ h2{letter-spacing:-.05em}
  :lang(zh-Hans) .hero-copy h1{line-height:1.24}
  header{height:60px}
  html{scroll-padding-top:60px}
- /* Keep the native language picker and its full touch target over the compact label. */
- .language-picker{display:flex;align-items:center;justify-content:space-between;min-width:60px;height:44px;gap:4px;border-radius:8px}
- .language-picker svg{display:block;width:16px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
- .language-picker svg:last-child{width:10px}
- #language-code{display:block;font-size:13px;font-weight:600}
- #language{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
- .language-picker:has(:focus-visible){outline:2px solid #56851c;outline-offset:1px}
 }
 @media(max-width:440px){
  header{padding-inline:4%}

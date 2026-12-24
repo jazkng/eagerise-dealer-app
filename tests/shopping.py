@@ -40,8 +40,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert p.is_visible('footer a[href="#about"]')
         for lang in ['ms','zh','en']:
             p.select_option('#language',lang)
+            assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
+            assert p.eval_on_selector('.language-picker svg', '''globe => {
+                const icon = globe.getBoundingClientRect();
+                const picker = document.querySelector('#language');
+                const target = picker.getBoundingClientRect();
+                return icon.width > 0 && icon.height > 0 && target.height >= 44 &&
+                    document.elementFromPoint(icon.x + icon.width/2, icon.y + icon.height/2) === picker;
+            }''')
             if w<851:
-                assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
                 assert not p.is_visible('#compare-open')
                 for dest in ['support','home','products']:
                     p.click(f'#dock a[href="#{dest}"]')
