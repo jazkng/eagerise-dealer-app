@@ -138,10 +138,7 @@ function setupSizes(product) {
     [...$('sizes').children].forEach((button, i) => {
       button.setAttribute('aria-pressed', String(sizes[i] === size));
     });
-    if (size && product.images.length > 1) {
-      const index = product.images.findIndex(src => src.endsWith('-' + String(size).replace('.', '-') + '.webp'));
-      showImage(product, Math.max(0, index));
-    }
+    showImage(product, posterIndex(product, size));
   }
   $('sizes').replaceChildren(...sizes.map((size, i) => {
     const button = el('button', size + '″');
@@ -149,7 +146,7 @@ function setupSizes(product) {
     button.onclick = () => select(button.getAttribute('aria-pressed') === 'true' ? null : size);
     return button;
   }));
-  select(null);
+  select(activeSize);
 }
 
 function openModel(p, card) {
@@ -159,16 +156,15 @@ function openModel(p, card) {
   $('product-tier').textContent = p.tier;
   $('detail-lead').textContent = p.tagline;
   $('product-description').textContent = p.description;
-  setupSizes(p);
  $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label','Show poster '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
- showImage(p,0);$('product-media').hidden=false;
+ setupSizes(p);$('product-media').hidden=false;
  $('product-specs').replaceChildren(...p.specs.flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
  dialog.showModal();
  dialog.querySelector('.detail-body').scrollTop = 0;
 }
-function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[0];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));if (p.sizes) {
+function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[posterIndex(p, activeSize)];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));if (p.sizes) {
     const sizes = el('div', null, 'card-sizes');
-    sizes.append(...p.sizes.map(size => el('span', size + '″')));
+    sizes.append(...p.sizes.map(size => el('span', size + '″', size === activeSize ? 'matched' : '')));
     card.querySelector('.model-tagline').before(sizes);
   }
   card.onclick=()=>openModel(p,card);
@@ -177,9 +173,50 @@ function modelCard(p){const card=el('button',null,'model-card');card.type='butto
 // show an "ask a dealer" card instead of an empty grid.
 const categoryNames=Object.values(categories).map(c=>c[0]);let activeCategory='';
 function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p','Coming soon','model-tier'),el('h4',name,'model-series'),el('p',categories[Object.keys(categories).find(k=>categories[k][0]===name)][1],'model-tagline'));const ask=el('button','Ask a dealer ↗','button lime');ask.type='button';ask.onclick=()=>{interest=name;page=1;render();$('car-product').value=name;$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
-function renderLineup(){const shown=lineup.filter(p=>!activeCategory||p.category===activeCategory);
- $('lineup-grid').replaceChildren(...shown.map(modelCard),...(activeCategory&&!shown.length?[soonCard(activeCategory)]:[]));
- $('category-filter').replaceChildren(...['',...categoryNames].map(name=>{const n=lineup.filter(p=>!name||p.category===name).length;const b=el('button',null,'chip');b.type='button';b.append(name||'All');if(n)b.append(el('span',String(n),'chip-count'));b.setAttribute('aria-pressed',String(name===activeCategory));b.onclick=()=>{activeCategory=name;renderLineup();};return b;}));}
+let activeSize = null;
+const screenSizes = [...new Set(lineup.flatMap(p => p.sizes || []))].sort((a,b) => a-b);
+
+function posterIndex(product, size) {
+  if (!size || product.images.length === 1) return 0;
+  const suffix = '-' + String(size).replace('.', '-') + '.webp';
+  return Math.max(0, product.images.findIndex(src => src.endsWith(suffix)));
+}
+
+function addFilter(group, label, count, onSelect) {
+  const button = el('button', label, 'chip');
+  button.type = 'button';
+  button.setAttribute('aria-controls', 'lineup-grid');
+  if (count) button.append(el('span', String(count), 'chip-count'));
+  button.onclick = () => { onSelect(); renderLineup(); };
+  group.append(button);
+  return button;
+}
+
+const categoryButtons = ['', ...categoryNames].map(name => {
+  const items = lineup.filter(p => !name || p.category === name);
+  return addFilter($('category-filter'), name || 'All', items.length, () => {
+    activeCategory = name;
+    if (!name || !items.some(p => p.sizes?.includes(activeSize))) activeSize = null;
+  });
+});
+const sizeButtons = [null, ...screenSizes].map(size =>
+  addFilter($('size-filter'), size ? size + '″' : 'All sizes', 0, () => {
+    activeSize = activeSize === size ? null : size;
+    // A screen choice from a non-screen category should still return products.
+    if (activeSize && !lineup.some(p => p.category === activeCategory && p.sizes?.includes(activeSize))) {
+      activeCategory = '';
+    }
+  })
+);
+
+function renderLineup() {
+  const shown = lineup.filter(p => (!activeCategory || p.category === activeCategory)
+    && (!activeSize || p.sizes?.includes(activeSize)));
+  $('lineup-grid').replaceChildren(...(shown.length ? shown.map(modelCard) : [soonCard(activeCategory)]));
+  categoryButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(activeCategory === (categoryNames[i-1] || ''))));
+  sizeButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(activeSize === (screenSizes[i-1] || null))));
+  $('match-count').textContent = shown.length + (shown.length === 1 ? ' product' : ' products');
+}
 renderLineup();
 $('model-options').replaceChildren(...lineup.flatMap(p => [
   new Option(modelName(p),modelName(p)),
