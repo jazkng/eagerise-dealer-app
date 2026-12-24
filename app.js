@@ -1,3 +1,39 @@
+const language = document.getElementById('language');
+try {
+  const saved = localStorage.getItem('excedio-language');
+  if (['en', 'zh', 'ms'].includes(saved)) language.value = saved;
+} catch { /* Storage can be unavailable in private browsing. */ }
+
+function t(key, params = {}) {
+  const locale = language.value;
+  const text = locale === 'en' ? key : translations[key]?.[locale === 'zh' ? 0 : 1] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
+}
+
+// Capture only original interface labels. Never translate user input or dealer records.
+const labels = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const source = node.data;
+  const key = source.trim();
+  if (Object.hasOwn(translations, key)) {
+    labels.push(() => { node.data = source.replace(key, t(key)); });
+  }
+}
+for (const attribute of ['aria-label','alt','label','placeholder']) {
+  document.querySelectorAll('[' + attribute + ']').forEach(node => {
+    const key = node.getAttribute(attribute);
+    if (Object.hasOwn(translations, key)) labels.push(() => node.setAttribute(attribute, t(key)));
+  });
+}
+function localizePage() {
+  document.documentElement.lang = language.value === 'zh' ? 'zh-Hans' : language.value;
+  document.title = t('EXCEDIO — Smart Technology in Motion');
+  labels.forEach(update => update());
+}
+localizePage();
+
 const dealers=window.EXCEDIO_DEALERS||[];
 const $=id=>document.getElementById(id);
 const search=$('search'),state=$('state'),city=$('city'),results=$('results');
@@ -7,19 +43,43 @@ let vehicle=null;
 let autoArea = false;
 function enquiryMessage(d) {
   return [
-    'Hi ' + d.name + '! I found your store on the Excedio Malaysia website (www.excedio.com.my).',
-    interest ? 'I’m interested in ' + (/^(Excedio |Clif Designs |Car Audio$)/i.test(interest) ? interest : 'Excedio ' + interest) + '.' : 'Could you recommend an Excedio upgrade for my car?',
-    vehicle && 'Car: ' + vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model,
-    vehicle?.notes && 'Notes: ' + vehicle.notes,
-    'Could you confirm compatibility, stock and the total price including installation? Thank you!'
+    t('Hi {name}! I found your store on the Excedio Malaysia website (www.excedio.com.my).', {name:d.name}),
+    interest ? t('I’m interested in') + ' ' + (/^(Excedio |Clif Designs |Car Audio$)/i.test(interest) ? '' : 'Excedio ') + displayInterest(interest) : t('Could you recommend an Excedio upgrade for my car?'),
+    vehicle && t('Car') + ': ' + vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model,
+    vehicle?.notes && t('Notes') + ': ' + vehicle.notes,
+    t('Could you confirm compatibility, stock and the total price including installation? Thank you!')
   ].filter(Boolean).join('\n\n');
 }
 
-function restoreFilters(){const q=new URLSearchParams(location.search);search.value=q.get('q')||'';state.value=q.get('state')||'';cities();city.value=q.get('city')||'';page=Math.max(1,parseInt(q.get('page'),10)||1);interest=q.get('interest')||'';}
-function saveFilters(){const u=new URL(location.href);for(const [key,value] of Object.entries({q:search.value,state:autoArea?'':state.value,city:autoArea?'':city.value,page:page>1?String(page):'',interest})){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}try{history.replaceState(null,'',u);}catch{}}
+// Hash navigation changes sections, not the enquiry or locally detected area.
+let savedSearch = location.search;
+function restoreFilters() {
+  const q = new URLSearchParams(location.search);
+  search.value = q.get('q') || '';
+  state.value = q.get('state') || '';
+  cities();
+  city.value = q.get('city') || '';
+  page = Math.max(1, parseInt(q.get('page'),10) || 1);
+  interest = q.get('interest') || '';
+}
+function saveFilters() {
+  const u = new URL(location.href);
+  const filters = {
+    q:search.value, state:autoArea ? '' : state.value, city:autoArea ? '' : city.value,
+    page:page > 1 ? String(page) : '', interest
+  };
+  for (const [key,value] of Object.entries(filters)) {
+    if (value) u.searchParams.set(key,value);
+    else u.searchParams.delete(key);
+  }
+  try {
+    if (u.search !== location.search) history.replaceState(null,'',u);
+    savedSearch = location.search;
+  } catch {}
+}
 
 const normalize=s=>s.toLowerCase().replace(/kuala lumpur|\bk\.?l\.?\b/g,'kl').replace(/pulau pinang|penang|pinang/g,'penang').replace(/n\.?\s?s\.?\b|negeri sembilan/g,'negeri sembilan').replace(/[^a-z0-9]+/g,' ').trim();
-function options(select,values,label){select.replaceChildren(new Option(label,''),...values.map(v=>new Option(v,v)));}
+function options(select,values,label){select.replaceChildren(new Option(t(label),''),...values.map(v=>new Option(v,v)));}
 options(state,[...new Set(dealers.map(d=>d.state).filter(Boolean))].sort(),'All states');
 function cities(){options(city,[...new Set(dealers.filter(d=>!state.value||d.state===state.value).map(d=>d.city).filter(Boolean))].sort(),'All cities');}
 cities();
@@ -68,19 +128,19 @@ function dealerActions(d) {
   const actions = el('div', null, 'dealer-actions');
   for (const number of d.mobiles || []) {
     const href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(enquiryMessage(d));
-    const wa = contactLink('whatsapp', 'WhatsApp', href, 'WhatsApp ' + d.name + ' at ' + number);
+    const wa = contactLink('whatsapp', 'WhatsApp', href, 'WhatsApp ' + d.name + ' · ' + number);
     const local = number.replace('+60','0').replace(/^(\d{3})(\d+)(\d{4})$/, '$1 $2 $3');
     wa.append(el('span', local));
     actions.append(wa);
   }
   if (/^\+60[3-9]\d{7,9}$/.test(d.phone)) {
-    const call = contactLink('call', 'Call', 'tel:' + d.phone, 'Call ' + d.name + ' at ' + d.phone);
+    const call = contactLink('call', t('Call'), 'tel:' + d.phone, t('Call') + ' ' + d.name + ' · ' + d.phone);
     call.append(el('span', d.phone.replace('+60','0')));
     actions.append(call);
   }
   if (d.postcode && d.address && d.state) {
     const query = encodeURIComponent(mapAddress(d));
-    actions.append(contactLink('map-link', 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + query, 'Find ' + d.name + ' on Google Maps'));
+    actions.append(contactLink('map-link', 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + query, 'Google Maps · ' + d.name));
   }
   return actions;
 }
@@ -100,12 +160,42 @@ function showResults() {
   document.querySelector('.results-bar').scrollIntoView({block:'start'});
 }
 
-function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||'Location details coming soon','location'),el('h3',d.name),el('address',d.address||'Contact the store for its address.'));const actions=dealerActions(d);card.append(actions);results.append(card);} $('count').textContent=filtered.length+' '+(filtered.length===1?'dealer':'dealers')+' found';$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?'Page '+page+' of '+pages:'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?'Enquiring about: '+interest:'';}
+function render(){const terms=normalize(search.value).split(' ').filter(Boolean);filtered=dealers.filter(d=>(!state.value||d.state===state.value)&&(!city.value||d.city===city.value)&&terms.every(t=>normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(t))).sort((a,b)=>Number(Boolean(b.postcode&&b.state&&b.city))-Number(Boolean(a.postcode&&a.state&&a.city))||a.name.localeCompare(b.name));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));results.replaceChildren();for(const d of filtered.slice((page-1)*size,page*size)){const card=el('article',null,'dealer');card.append(el('p',[d.city,d.state].filter(Boolean).join(' / ')||t('Location details coming soon'),'location'),el('h3',d.name),el('address',d.address||t('Contact the store for its address.')));const actions=dealerActions(d);card.append(actions);results.append(card);} $('count').textContent=language.value==='en' && filtered.length===1 ? '1 dealer found' : t('{n} dealers found',{n:filtered.length});$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?t('Page {n} of {total}',{n:page,total:pages}):'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?t('Enquiring about')+' · '+displayInterest(interest):'';}
 search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>{e.preventDefault();search.blur();showResults()});function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();showResults();};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
-const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');let activeCard=null;document.querySelectorAll('.product-card').forEach(a=>a.onclick=e=>{e.preventDefault();activeCard=a;const key=a.hash.replace('#product-','');$('product-name').textContent=categories[key][0];$('product-description').textContent=categories[key][1];dialog.showModal();});$('close-dialog').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>activeCard?.focus());$('product-dealer').onclick=()=>{interest=dialog.dataset.enquiry || $('product-name').textContent;page=1;render();dialog.close();};$('clear-interest').onclick=()=>{interest='';render();};window.addEventListener('popstate',()=>{restoreFilters();render();});$('year').textContent=new Date().getFullYear();restoreFilters();render();
+const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');
+let activeCard;
+$('close-dialog').onclick=()=>dialog.close();
+dialog.addEventListener('click', e => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();
+});
+dialog.addEventListener('close', () => {
+  if (!dialog.open && !comparison.open) activeCard?.focus({preventScroll:true});
+});
+function setInterest(value) {
+  interest = value;
+  page = 1;
+  syncOptions();
+  render();
+}
+$('product-dealer').onclick = () => {
+  setInterest(dialog.dataset.enquiry);
+  dialog.close();
+};
+$('clear-interest').onclick = () => setInterest('');
+window.addEventListener('popstate', () => {
+  if (location.search === savedSearch) return;
+  manualArea();
+  restoreFilters();
+  syncOptions();
+  render();
+});
+$('year').textContent = new Date().getFullYear();
+restoreFilters();
 
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
-for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':'Please enter your car details.'));
+for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':t('Please enter your car details.')));
 const carDialog = $('vehicle-enquiry');
 $('ask-car').onclick = () => carDialog.showModal();
 $('close-car').onclick = () => carDialog.close();
@@ -116,78 +206,173 @@ vehicleForm.addEventListener('submit', e => {
     make: $('car-make').value.trim(), model: $('car-model').value.trim(),
     year: $('car-year').value, notes: $('car-notes').value.trim()
   };
-  interest = $('car-product').value;
-  page = 1;
-  render();
-  $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · Choose a dealer and tap WhatsApp.';
+  const product = $('car-product').value;
+  const memory = $('car-memory').value;
+  setInterest(memory ? product + ' · ' + memory : product);
+  const variant = variants.get(product);
+  if (variant) choices.set(variant.product.id, {screen:variant.screen, memory});
+  $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · ' + t('Choose a dealer and tap WhatsApp.');
   carDialog.close();
   showResults();
 });
 vehicleForm.addEventListener('reset', () => {
   vehicle = null;
-  interest = '';
+  setInterest('');
+  choices.clear();
   for (const id of ['car-make','car-model']) $(id).setCustomValidity('');
-  render();
-  $('vehicle-status').textContent = 'Car details cleared.';
+  $('vehicle-status').textContent = t('Car details cleared.');
   carDialog.close();
 });
-$('car-product').value=[...$('car-product').options].some(o=>o.value===interest)?interest:'';
-const selectProduct=$('product-dealer').onclick;$('product-dealer').onclick=()=>{selectProduct();$('car-product').value=interest;};
-const clearProduct=$('clear-interest').onclick;$('clear-interest').onclick=()=>{clearProduct();$('car-product').value='';};
-
 // Model lineup: cards open the shared product dialog with posters and specs; "Find a dealer" then
 // carries the model name (e.g. "APEX 7870") into the WhatsApp enquiry like a category does.
 const lineup=window.EXCEDIO_PRODUCTS||[];
 const modelName=p=>p.series+(p.code.startsWith('Model ')?' '+p.code.slice(6):' '+p.code);
-function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=modelName(p)+' image '+(i+1)+' of '+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
+function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=displayInterest(modelName(p))+' · '+(i+1)+'/'+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
 function sizeName(product, size) {
   return modelName(product) + ' · ' + size + '″';
 }
 
+// A memory pair is one orderable configuration. Never combine separate RAM and storage lists.
+function memoryOptions(product, screen) {
+  const groups = (product.configurations || []).filter(group => !screen || group.sizes.includes(screen));
+  return [...new Set(groups.flatMap(group => group.pairs.map(([ram, storage]) =>
+    ram + 'GB RAM + ' + storage + 'GB Storage')))];
+}
+
+function specsFor(product) {
+  const memory = (product.configurations || []).map(group => [
+    group.sizes.map(n => n + '″').join(' / ') + ' · ' + t('RAM + Storage'),
+    group.pairs.map(([ram, storage]) => ram + 'GB + ' + storage + 'GB').join(' · ')
+  ]);
+  return [...product.specs.map(([key,value]) => [t(key),t(value)]), ...memory];
+}
+
+const choices = new Map();
 function setupSizes(product) {
   const sizes = product.sizes || [];
+  const previous = choices.get(product.id);
+  let screen = sizes.includes(activeSize) ? activeSize : previous?.screen ?? null;
+  let memory = previous?.memory || '';
   $('size-guide').hidden = !sizes.length;
-  function select(size) {
-    dialog.dataset.enquiry = size ? sizeName(product, size) : modelName(product);
-    $('fit-note').textContent = size ? size + '″ selected · Check fit & price' : 'Check fit & price with a dealer';
-    [...$('sizes').children].forEach((button, i) => {
-      button.setAttribute('aria-pressed', String(sizes[i] === size));
-    });
-    showImage(product, posterIndex(product, size));
+  $('memory-guide').hidden = !product.configurations;
+
+  function update() {
+    const available = memoryOptions(product, screen);
+    const invalid = memory && !available.includes(memory);
+    if (invalid) memory = '';
+    choices.set(product.id, {screen, memory});
+    const base = screen ? sizeName(product, screen) : modelName(product);
+    dialog.dataset.enquiry = memory ? base + ' · ' + memory : base;
+    const selected = [screen && screen + '″', memory && displayInterest(memory)].filter(Boolean);
+    $('fit-note').textContent = selected.join(' · ') || t('Check fit & price with a dealer');
+    $('memory-note').textContent = invalid ? t('Options updated for this size.')
+      : !screen && product.configurations?.length > 1 ? t('Choose a size to see matching options.') : '';
+    [...$('sizes').children].forEach((button,i) => button.setAttribute('aria-pressed', String(sizes[i] === screen)));
+    $('memory').replaceChildren(...available.map(option => {
+      const button = el('button', displayInterest(option));
+      button.setAttribute('aria-pressed', String(memory === option));
+      button.onclick = () => {
+        memory = memory === option ? '' : option;
+        update();
+        $('memory').children[available.indexOf(option)].focus({preventScroll:true});
+      };
+      return button;
+    }));
   }
+
   $('sizes').replaceChildren(...sizes.map((size, i) => {
     const button = el('button', size + '″');
-    if (product.sizeLabels) button.append(el('small', product.sizeLabels[i]));
-    button.onclick = () => select(button.getAttribute('aria-pressed') === 'true' ? null : size);
+    if (product.sizeLabels) button.append(el('small', t(product.sizeLabels[i])));
+    button.onclick = () => {
+      screen = screen === size ? null : size;
+      update();
+      showImage(product, posterIndex(product, screen));
+    };
     return button;
   }));
-  select(activeSize);
+  update();
+  showImage(product, posterIndex(product, screen));
+}
+
+// Keep the URL and form values language-independent, including previously shared links.
+function displayInterest(value) {
+  const [name, ...options] = value.split(' · ');
+  const localized = t(name).replace(/Android Players & Accessories|Car Audio & Accessories|Camera System/g, part => t(part));
+  return [localized, ...options].join(' · ').replace('GB Storage', 'GB ' + t('Storage'));
+}
+
+// Index stable product names so the car form and shared links use the same
+// screen restrictions as the product dialog.
+const variants = new Map();
+for (const product of lineup) {
+  variants.set(modelName(product), {product, screen:null});
+  for (const screen of product.sizes || []) variants.set(sizeName(product,screen), {product,screen});
+}
+
+function carMemory(selected = '') {
+  const variant = variants.get($('car-product').value);
+  const options = variant ? memoryOptions(variant.product,variant.screen) : [];
+  $('car-config').hidden = !options.length;
+  $('car-memory').replaceChildren(new Option(t('Optional'), ''),
+    ...options.map(option => new Option(displayInterest(option), option)));
+  $('car-memory').value = options.includes(selected) ? selected : '';
+}
+$('car-product').onchange = () => carMemory($('car-memory').value);
+
+function syncOptions() {
+  const memory = interest.match(/ · (\d+GB RAM \+ \d+GB Storage)$/)?.[1] || '';
+  const base = memory ? interest.slice(0, -(memory.length + ' · '.length)) : interest;
+  $('model-options').replaceChildren(...Array.from(variants.keys(), name => new Option(displayInterest(name), name)));
+  $('car-product').value = variants.has(base) || categoryNames.includes(base) ? base : '';
+  carMemory(memory);
+  // Ignore unknown options in shared URLs instead of quoting invalid combinations.
+  interest = $('car-product').value + ($('car-memory').value ? ' · ' + $('car-memory').value : '');
 }
 
 function openModel(p, card) {
   activeCard = card;
-  $('product-name').textContent = modelName(p);
+  $('compare-model').onclick = () => {
+    comparisonTrigger = card;
+    dialog.close();
+    openComparison(p);
+  };
+  $('product-name').textContent = displayInterest(modelName(p));
   $("product-tier").hidden = false;
-  $('product-tier').textContent = p.tier;
-  $('detail-lead').textContent = p.tagline;
-  $('product-description').textContent = p.description;
- $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label','Show poster '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
+  $('product-tier').textContent = t(p.tier);
+  $('detail-lead').textContent = t(p.tagline);
+  $('product-description').textContent = t(p.description);
+ $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label',t('Show poster')+' '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
  setupSizes(p);$('product-media').hidden=false;
- $('product-specs').replaceChildren(...p.specs.flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
+ $('product-specs').replaceChildren(...specsFor(p).flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
  dialog.showModal();
  dialog.querySelector('.detail-body').scrollTop = 0;
 }
-function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[posterIndex(p, activeSize)];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));if (p.sizes) {
+function modelCard(p) {
+  const card = el('button',null,'model-card');
+  card.type = 'button';
+  const photo = el('div',null,'model-photo');
+  const img = el('img');
+  img.src = 'assets/products/' + p.images[posterIndex(p, activeSize)];
+  img.alt = displayInterest(modelName(p));
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.width = img.height = 1000;
+  photo.append(img);
+  card.append(photo, el('p',t(p.tier),'model-tier'), el('h4',p.series,'model-series'),
+    el('p',t(p.code).replace('Model ', t('Model') + ' '),'model-code'),
+    el('p',t(p.tagline),'model-tagline'));
+  if (p.sizes) {
     const sizes = el('div', null, 'card-sizes');
     sizes.append(...p.sizes.map(size => el('span', size + '″', size === activeSize ? 'matched' : '')));
     card.querySelector('.model-tagline').before(sizes);
   }
   card.onclick=()=>openModel(p,card);
-  return card;}
+  return card;
+}
 // Categories double as filters. Categories without listings
 // show an "ask a dealer" card instead of an empty grid.
 const categoryNames=Object.values(categories).map(c=>c[0]);let activeCategory='';
-function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p','Coming soon','model-tier'),el('h4',name,'model-series'),el('p',categories[Object.keys(categories).find(k=>categories[k][0]===name)][1],'model-tagline'));const ask=el('button','Ask a dealer ↗','button lime');ask.type='button';ask.onclick=()=>{interest=name;page=1;render();$('car-product').value=name;$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
+function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p',t('Coming soon'),'model-tier'),el('h4',t(name),'model-series'),el('p',t(categories[Object.keys(categories).find(k=>categories[k][0]===name)][1]),'model-tagline'));const ask=el('button',t('Ask a dealer ↗'),'button lime');ask.type='button';ask.onclick=()=>{setInterest(name);$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
 let activeSize = null;
 const screenSizes = [...new Set(lineup.flatMap(p => p.sizes || []))].sort((a,b) => a-b);
 
@@ -198,7 +383,8 @@ function posterIndex(product, size) {
 }
 
 function addFilter(group, label, count, onSelect) {
-  const button = el('button', label, 'chip');
+  const button = el('button', t(label), 'chip');
+  button.dataset.label = label;
   button.type = 'button';
   button.setAttribute('aria-controls', 'lineup-grid');
   if (count) button.append(el('span', String(count), 'chip-count'));
@@ -230,16 +416,94 @@ function renderLineup() {
   $('lineup-grid').replaceChildren(...(shown.length ? shown.map(modelCard) : [soonCard(activeCategory)]));
   categoryButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(activeCategory === (categoryNames[i-1] || ''))));
   sizeButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(activeSize === (screenSizes[i-1] || null))));
-  $('match-count').textContent = shown.length + (shown.length === 1 ? ' product' : ' products');
+  $('match-count').textContent = language.value === 'en' && shown.length === 1 ? '1 product' : t('{n} products',{n:shown.length});
 }
 renderLineup();
-$('model-options').replaceChildren(...lineup.flatMap(p => [
-  new Option(modelName(p),modelName(p)),
-  ...(p.sizes || []).map(size => new Option(sizeName(p,size), sizeName(p,size)))
-]));
-$('car-product').value=[...$('car-product').options].some(o=>o.value===interest)?interest:'';
-// 👑 Category cards reuse this dialog without posters/specs, so reset model-only parts on every close.
-dialog.addEventListener('close',()=>{$('product-media').hidden=true;$('product-specs').hidden=true;$('product-tier').hidden=true;$('product-image').removeAttribute('src');});
+syncOptions();
+render();
+
+const comparison = $('comparison');
+const pickers = [$('compare-a'), $('compare-b')];
+let pair = [];
+function openComparison(first) {
+  if ($('nav').classList.contains('open')) $('menu').click();
+  const candidates = lineup.filter(p => (!activeSize || p.sizes?.includes(activeSize)) &&
+    (!activeCategory || p.category === activeCategory));
+  const compatible = pair.filter(p => candidates.includes(p));
+  const left = first || compatible[0] || candidates[0] || lineup[0];
+  const right = [...compatible, ...candidates, ...pair, ...lineup].find(p => p !== left);
+  pair = [left, right];
+  renderComparison();
+  comparison.showModal();
+}
+
+function renderComparison() {
+  const table = $('comparison-table');
+  const head = el('thead');
+  const titles = el('tr');
+  const body = el('tbody');
+  head.append(titles);
+  pair.forEach((product, i) => {
+    pickers[i].replaceChildren(...lineup.map(item => {
+      const option = new Option(displayInterest(modelName(item)), item.id);
+      option.disabled = item === pair[1-i];
+      return option;
+    }));
+    pickers[i].value = product.id;
+    const cell = el('th');
+    cell.scope = 'col';
+    const photo = el('img');
+    photo.src = 'assets/products/' + product.images[0];
+    photo.alt = '';
+    cell.append(photo, displayInterest(modelName(product)));
+    titles.append(cell);
+    const choose = i ? $('choose-b') : $('choose-a');
+    choose.setAttribute('aria-label', t('View details') + ' · ' + displayInterest(modelName(product)));
+    choose.onclick = () => {
+      comparison.close();
+      openModel(product, comparisonTrigger);
+    };
+  });
+
+  function row(label, values) {
+    const title = el('tr');
+    const heading = el('th', label);
+    heading.colSpan = 2;
+    heading.scope = 'row';
+    title.append(heading);
+    const cells = el('tr');
+    cells.append(...values.map(value => el('td', value || '—')));
+    body.append(title, cells);
+  }
+  row(t('Highlights'), pair.map(p => t(p.tagline)));
+  if (pair.some(p => p.sizes)) row(t('Screen size'), pair.map(p => p.sizes?.map(n => n+'″').join(' / ')));
+  if (pair.some(p => p.configurations)) row(t('RAM + Storage'), pair.map(p =>
+    (p.configurations || []).map(group => group.sizes.map(n => n+'″').join(' / ') + '\n' + group.pairs.map(([ram, storage]) => ram+'GB + '+storage+'GB').join('\n')).join('\n\n')));
+  const keys = new Set(pair.flatMap(p => p.specs.map(([key]) => key)));
+  for (const key of keys) {
+    row(t(key), pair.map(p => {
+      const entry = p.specs.find(([k]) => k === key);
+      return entry && t(entry[1]);
+    }));
+  }
+  table.replaceChildren(head,body);
+  comparison.querySelector('.compare-scroll').scrollTop = 0;
+}
+
+let comparisonTrigger;
+for (const id of ['compare-open','dock-compare']) {
+  $(id).onclick = () => {
+    comparisonTrigger = $(id);
+    openComparison();
+  };
+}
+pickers.forEach((picker,i) => {
+  picker.onchange = () => {
+    pair[i] = lineup.find(p => p.id === picker.value);
+    renderComparison();
+  };
+});
+$('compare-close').onclick = () => comparison.close();
 
 // Manual carousel keeps the selected model in view.
 const carousel = $('hero-slides');
@@ -255,10 +519,11 @@ carousel.querySelectorAll('button').forEach((button, index) => {
 });
 
 const links = [...$('nav').querySelectorAll('a')];
-const sections = links.map(link => document.querySelector(link.hash));
+const sections = [...document.querySelectorAll('main > section[id]')];
 function highlightSection() {
-  const active = sections.filter(section => section.getBoundingClientRect().top <= 120).at(-1);
-  links.forEach(link => {
+  const active = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+    ? $('support') : sections.filter(section => section.getBoundingClientRect().top <= 120).at(-1);
+  [...links,...document.querySelectorAll('#dock a')].forEach(link => {
     if (link.hash === '#' + active?.id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
@@ -335,12 +600,18 @@ function nearbyTown({latitude, longitude, accuracy}) {
 }
 
 const areaStatus = $('area-status');
+let areaMessage = '', areaCity = '';
+function setArea(message, town = '') {
+  areaMessage = message;
+  areaCity = town;
+  areaStatus.textContent = t(message, {city:town});
+}
 const locate = $('locate');
 let requestId = 0;
 function stopLocating() {
   requestId++;
   locate.disabled = false;
-  areaStatus.textContent = '';
+  setArea('');
 }
 function manualArea() {
   stopLocating();
@@ -357,17 +628,17 @@ search.addEventListener('input', () => {
 for (const select of [state,city]) select.addEventListener('change', manualArea, true);
 $('filters').addEventListener('reset', manualArea, true);
 $('clear-empty').addEventListener('click', manualArea, true);
-window.addEventListener('popstate', manualArea, true);
+
 for (const id of ['previous','next']) $(id).addEventListener('click', stopLocating, true);
 
 function locateDealers(manual = false) {
   const id = ++requestId;
   locate.disabled = true;
-  areaStatus.textContent = 'Finding a nearby dealer area on this device…';
-  function finish(message) {
+  setArea('Finding a nearby dealer area on this device…');
+  function finish(message, town) {
     if (id !== requestId) return;
     locate.disabled = false;
-    areaStatus.textContent = message;
+    setArea(message, town);
   }
   if (!navigator.geolocation) return finish('Location unavailable. Search by town or postcode.');
   navigator.geolocation.getCurrentPosition(({coords}) => {
@@ -382,7 +653,7 @@ function locateDealers(manual = false) {
     page = 1;
     render();
     if (manual) $('filters').scrollIntoView({block:'start'});
-    finish('Showing dealers around ' + area.city + ' based on your approximate location. Clear filters to see all.');
+    finish('Showing dealers around {city} based on your approximate location. Clear filters to see all.', area.city);
   }, error => finish(error.code === 1
     ? 'Location is off. Search manually or allow location in your browser and try again.'
     : 'Location unavailable. Try again or search by town or postcode.'),
@@ -390,3 +661,23 @@ function locateDealers(manual = false) {
 }
 locate.onclick = () => locateDealers(true);
 if (!search.value && !state.value && !city.value && page === 1) locateDealers();
+
+language.onchange = () => {
+  try { localStorage.setItem('excedio-language', language.value); } catch {}
+  localizePage();
+  for (const button of [...categoryButtons, ...sizeButtons]) {
+    button.firstChild.data = t(button.dataset.label);
+  }
+  state.options[0].text = t('All states');
+  city.options[0].text = t('All cities');
+  setArea(areaMessage, areaCity);
+  if (vehicle) {
+    $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · ' + t('Choose a dealer and tap WhatsApp.');
+  } else {
+    $('vehicle-status').textContent = '';
+  }
+  syncOptions();
+  renderLineup();
+  render();
+  highlightSection();
+};

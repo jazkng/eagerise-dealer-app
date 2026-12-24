@@ -35,3 +35,7 @@ python3 -m http.server 8000 --directory dist
 Edit root source files; the build copies them into `dist/`. Commit source and generated output together. See [deployment guide](DEPLOYMENT_GUIDE.md), [module map](docs/MODULE_MAP.md) and [project memory](PROJECT_MEMORY.md).
 
 ChatGPT Sites and GitHub keep separate source repositories. This import does not set up automatic synchronization. Existing public-preview indexing settings and business behavior are preserved.
+
+### Shopping interface checks
+
+After building, run `python3 tests/shopping.py` with Python Playwright and Chromium installed. The optional test serves dist on a temporary loopback port and inspects WhatsApp URLs without sending messages. It checks comparison, RAM/storage restrictions, size choices, language persistence, dealer navigation and enquiry drafts. Maintain translations in assets/languages.js alongside the English interface copy. Product posters and registered business details keep their original language.
