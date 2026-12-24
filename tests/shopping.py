@@ -100,11 +100,56 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             assert not errors, errors
             p.reload()
             print(w,lang,'OK',flush=True)
-        p.evaluate('''() => {
-            navigator.geolocation.getCurrentPosition = ok => ok({coords:{latitude:3.15, longitude:101.7,accuracy:10}});
-            locateDealers();
-        }''')
+        assert not p.locator('.distance').count()
+        assert p.is_enabled('#locate')
+        p.evaluate("""() => {
+            navigator.geolocation.getCurrentPosition = ok => ok({coords:{latitude:3.132,longitude:101.75,accuracy:10}});
+        }""")
+        p.click('#locate')
         p.click('#dock a[href="#products"]' if w<851 else '#nav a[href="#products"]')
-        assert p.input_value('#city')=='Kuala Lumpur'
+        assert p.input_value('#city')=='' and p.locator('.distance').count()==9
+        assert p.is_visible('#distance-note') and '101.75' not in p.url
+        assert p.locator('.dealer h3').first.inner_text()=='BKK 118 Trading'
+        assert p.locator('.distance').first.inner_text()=='< 1 km'
+        ordered=p.evaluate('filtered.map(d=>distances.get(d)?.km ?? null)')
+        known=[km for km in ordered if km is not None]
+        assert ordered==sorted(known)+[None]*(len(ordered)-len(known))
+        assert len(known)==119 and len(ordered)==139
+        p.click('#next')
+        assert p.locator('.distance').count()==9
+        p.select_option('#state','Johor')
+        p.fill('#search','AZ Audio')
+        p.select_option('#language','zh')
+        assert p.locator('.distance').count()==1 and 'km' in p.inner_text('.distance')
+        assert '81200' in p.get_attribute('.map-link','href')
+        assert '101.75' not in message(p)
+        assert '距离由近到远' in p.inner_text('#distance-note')
+        p.click('button[form="filters"]')
+        assert p.locator('.dealer h3').first.inner_text()=='BKK 118 Trading'
+        p.fill('#search','KHL CAR')
+        assert p.is_visible('.no-distance') and not p.locator('.distance').count()
+        p.click('#locate')
+        assert not p.is_visible('#distance-note') and p.input_value('#search')=='KHL CAR'
+        assert p.evaluate('document.body.scrollWidth')<=w
+        assert not errors, errors
         p.close()
+        print(w,'dealer ordering OK',flush=True)
+
+    # Simulate validated pins without changing any records on disk.
+    p=b.new_page(permissions=['geolocation'],geolocation={'latitude':3.15,'longitude':101.7})
+    p.goto(f'http://127.0.0.1:{server.server_port}/?state=Johor')
+    p.wait_for_selector('.distance',timeout=5000)
+    assert p.input_value('#state')=='Johor'
+    p.evaluate("""() => {
+        Object.assign(dealers[0],{lat:3.16,lng:101.7});
+        Object.assign(dealers[1],{lat:3.15,lng:101.7});
+        distances=dealerDistances({latitude:3.15,longitude:101.7});
+        render();
+    }""")
+    assert p.locator('.distance').all_inner_texts()[:2]==['0.0 km','1.1 km']
+    p.click('#locate')
+    p.context.set_geolocation({'latitude':3.15,'longitude':101.7,'accuracy':50000})
+    p.click('#locate')
+    assert 'imprecise' in p.inner_text('#area-status') and p.is_enabled('#locate')
+    p.close()
     server.shutdown()
