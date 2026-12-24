@@ -38,6 +38,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert not p.is_visible('#menu')
         assert p.is_visible('#language')
         assert p.is_visible('footer a[href="#about"]')
+        assert p.locator('#lineup-grid img[src^="assets/catalogue/"]').count()==9
+        for i in [2,3,1]:
+            p.locator('#hero-slides button').last.click()
+            assert p.inner_text('#hero-slides output')==f'{i:02d}'
+            assert p.is_visible(f'#hero-slides .slide:nth-child({i}) img')
+        for x,y,expected in [(180,200,'01'),(80,12,'02'),(275,15,'01')]:
+            p.eval_on_selector('.slide:visible', '''(slide, [x,y]) => {
+                const touch = (clientX,clientY) => new Touch({target:slide,identifier:0,clientX,clientY});
+                slide.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(200,10)]}));
+                slide.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[touch(x,y)]}));
+            }''',[x,y])
+            assert p.inner_text('#hero-slides output')==expected
+        p.locator('#size-filter button').last.click()
+        for i,count in enumerate([1,6,2]):
+            option=p.locator('.cabin-choices button').nth(i)
+            option.click()
+            assert option.get_attribute('aria-pressed')=='true'
+            assert p.locator('.cabin-view img:visible').count()==1
+            assert p.locator('.cabin-view img').nth(i).is_visible()
+            p.locator('.cabin-copy a:visible').click()
+            assert p.locator('button.model-card').count()==count
+        p.locator('#category-filter button').first.click()
+        for opened in [1,0]:
+            p.locator('#support summary').first.click()
+            assert p.locator('#support details[open]').count()==opened
+        p.click('.to-top')
+        p.wait_for_function('window.scrollY < 5')
         for lang in ['ms','zh','en']:
             p.select_option('#language',lang)
             assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
@@ -82,6 +109,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             assert 'WIDE T133' in p.inner_text('#comparison-table')
             assert p.eval_on_selector('.compare-scroll','e=>e.clientWidth>=e.scrollWidth')
             p.click('#choose-a')
+            assert p.get_attribute('#product-image','src').startswith('assets/products/')
             p.click('#sizes button:nth-child(1)')
             p.click('#memory button:nth-child(2)')
             p.click('#sizes button:nth-child(3)')
@@ -122,6 +150,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             p.click('#compare-model')
             assert p.input_value('#compare-a')=='clif-audio'
             p.click('#choose-a')
+            assert p.get_attribute('#product-image','src').startswith('assets/products/')
             p.click('#product-dealer')
             assert 'Clif Designs' in message(p) and 'GB RAM' not in message(p)
             p.click('#clear-interest')

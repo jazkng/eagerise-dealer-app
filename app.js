@@ -416,19 +416,19 @@ function modelCard(p) {
   card.type = 'button';
   const photo = el('div',null,'model-photo');
   const img = el('img');
-  img.src = 'assets/products/' + p.images[posterIndex(p, activeSize)];
+  img.src = 'assets/catalogue/' + p.id + '.webp';
   img.alt = displayInterest(modelName(p));
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.width = img.height = 1000;
+  img.width = 512;
+  img.height = 341;
   photo.append(img);
-  card.append(photo, el('p',t(p.tier),'model-tier'), el('h4',p.series,'model-series'),
-    el('p',t(p.code).replace('Model ', t('Model') + ' '),'model-code'),
-    el('p',t(p.tagline),'model-tagline'));
+  card.append(photo, el('h4',p.series,'model-series'),
+    el('p',t(p.code).replace('Model ', t('Model') + ' '),'model-code'));
   if (p.sizes) {
     const sizes = el('div', null, 'card-sizes');
     sizes.append(...p.sizes.map(size => el('span', size + '″', size === activeSize ? 'matched' : '')));
-    card.querySelector('.model-tagline').before(sizes);
+    card.append(sizes);
   }
   card.onclick=()=>openModel(p,card);
   return card;
@@ -436,7 +436,7 @@ function modelCard(p) {
 // Categories double as filters. Categories without listings
 // show an "ask a dealer" card instead of an empty grid.
 const categoryNames=Object.values(categories).map(c=>c[0]);let activeCategory='';
-function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p',t('Coming soon'),'model-tier'),el('h4',t(name),'model-series'),el('p',t(categories[Object.keys(categories).find(k=>categories[k][0]===name)][1]),'model-tagline'));const ask=el('button',t('Ask a dealer ↗'),'button lime');ask.type='button';ask.onclick=()=>{setInterest(name);$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
+function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p',t('Coming soon'),'model-tier'),el('h4',t(name),'model-series'),el('p',t(categories[Object.keys(categories).find(k=>categories[k][0]===name)][1]),'model-tagline'));const ask=el('button',t('Ask a dealer'),'button lime');ask.type='button';ask.onclick=()=>{setInterest(name);$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
 let activeSize = null;
 const screenSizes = [...new Set(lineup.flatMap(p => p.sizes || []))].sort((a,b) => a-b);
 
@@ -543,7 +543,7 @@ function renderComparison() {
     const cell = el('th');
     cell.scope = 'col';
     const photo = el('img');
-    photo.src = 'assets/products/' + product.images[0];
+    photo.src = 'assets/catalogue/' + product.id + '.webp';
     photo.alt = '';
     cell.append(photo, displayInterest(modelName(product)));
     titles.append(cell);
@@ -599,14 +599,48 @@ $('compare-close').onclick = () => comparison.close();
 const carousel = $('hero-slides');
 const slides = [...carousel.querySelectorAll('.slide')];
 let current = 0;
-carousel.querySelectorAll('button').forEach((button, index) => {
-  button.onclick = () => {
-    current = (current + (index ? 1 : -1) + slides.length) % slides.length;
-    slides.forEach((slide, i) => slide.hidden = i !== current);
-    carousel.querySelector('output').textContent = String(current + 1).padStart(2, '0');
-    carousel.querySelector('.track').style.setProperty('--position', current);
-  };
+function changeSlide(direction) {
+  current = (current + direction + slides.length) % slides.length;
+  slides.forEach((slide, i) => slide.hidden = i !== current);
+  carousel.querySelector('output').textContent = String(current + 1).padStart(2, '0');
+  carousel.querySelector('.track').style.setProperty('--position', current);
+}
+carousel.querySelectorAll('.controls button').forEach((button, index) => {
+  button.onclick = () => changeSlide(index ? 1 : -1);
 });
+
+// Preserve normal page scrolling and pinch zoom when a gesture starts on the image.
+let swipe = null;
+carousel.addEventListener('touchstart', event => {
+  swipe = event.touches.length === 1 && event.target.closest('.slide') ? event.touches[0] : null;
+}, {passive:true});
+carousel.addEventListener('touchend', event => {
+  if (!swipe) return;
+  const dx = event.changedTouches[0].clientX - swipe.clientX;
+  const dy = event.changedTouches[0].clientY - swipe.clientY;
+  swipe = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) changeSlide(dx < 0 ? 1 : -1);
+});
+carousel.addEventListener('touchcancel', () => { swipe = null; });
+
+const sceneChoices = [...document.querySelectorAll('.cabin-choices button')];
+const sceneImages = document.querySelectorAll('.cabin-view img');
+sceneChoices.forEach(choice => {
+  choice.onclick = () => sceneChoices.forEach((button, i) => {
+    const selected = choice === button;
+    button.setAttribute('aria-pressed', String(selected));
+    $(button.getAttribute('aria-controls')).hidden = !selected;
+    sceneImages[i].hidden = !selected;
+  });
+});
+for (const link of document.querySelectorAll('#about [data-category]')) {
+  // The scene promises the whole category, including sizes outside the last search.
+  link.addEventListener('click', () => {
+    activeSize = null;
+    activeCategory = link.dataset.category;
+    renderLineup();
+  });
+}
 
 const links = [...$('nav').querySelectorAll('a')];
 const sections = [...document.querySelectorAll('main > section[id]')];
