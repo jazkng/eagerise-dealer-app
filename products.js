@@ -30,5 +30,31 @@ window.EXCEDIO_PRODUCTS=[
 {id:'6-way-360-camera',category:'360° Vision',series:'6-WAY 360°',code:'Camera System',tier:'Panoramic View',tagline:'See more. Drive smarter.',
  images:['6-way-360-camera-system.webp'],
  description:'A 6-way 360° panoramic camera system covering front, rear, both sides and the side-mirror areas, with extra side views for narrow roads and lane changes.',
- specs:[['Camera system','6-way 360° panoramic view'],['Extra function','Side-view / lane-watch assistance'],['Use','Parking, reversing and low-speed manoeuvring'],['Works with','6-way support listed for APEX 7870']]}
+ specs:[['Camera system','6-way 360° panoramic view'],['Extra function','Side-view / lane-watch assistance'],['Use','Parking, reversing and low-speed manoeuvring'],['Works with','6-way support listed for APEX 7870']]},
+// Range overviews based on the two supplied brochures. Images are illustrative.
+{
+ id:'excedio-range', category:'Smart Multimedia', series:'Excedio', code:'Android Players & Accessories',
+ tier:'Multimedia range', tagline:'Four screen sizes, from 9″ to 13″.',
+ images:['excedio-range.webp'],
+ description:'Compare screen sizes for your dashboard and ask a dealer which features and accessories fit your car. Features vary by model. Image for illustration only.',
+ specs:[
+  ['Screen options','9″ Standard · 10″ Premium · 12.3″ Ultra Wide · 13″ Flagship'],
+  ['Connectivity','Wireless CarPlay, Wi-Fi and Bluetooth'],
+  ['Navigation & media','GPS navigation, YouTube and split-screen multitasking'],
+  ['Display & audio','2K display and DSP sound tuning on selected models'],
+  ['Accessory options','360° camera system and 6000K LED headlights']
+ ]
+},
+{
+ id:'clif-audio', category:'Car Audio', series:'Clif Designs', code:'Car Audio & Accessories',
+ tier:'Audio range', tagline:'Speakers, amplifiers and cabin soundproofing.',
+ images:['clif-audio.webp'],
+ description:'Explore speaker and amplifier upgrades for your car. Ask a dealer about matching components to your existing system and reducing cabin noise. Image for illustration only.',
+ specs:[
+  ['Audio components','Speakers, tweeters and amplifiers'],
+  ['Soundproofing','CD-Film10° cabin insulation'],
+  ['Other accessories','Dash cameras and LED headlights'],
+  ['Installation','Confirm individual components, fit and pricing with your dealer']
+ ]
+}
 ];

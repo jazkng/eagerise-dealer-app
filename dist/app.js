@@ -8,7 +8,7 @@ let autoArea = false;
 function enquiryMessage(d) {
   return [
     'Hi ' + d.name + '! I found your store on the Excedio Malaysia website (www.excedio.com.my).',
-    interest ? 'I’m interested in Excedio ' + interest + '.' : 'Could you recommend an Excedio upgrade for my car?',
+    interest ? 'I’m interested in ' + (/^(Excedio |Clif Designs |Car Audio$)/i.test(interest) ? interest : 'Excedio ' + interest) + '.' : 'Could you recommend an Excedio upgrade for my car?',
     vehicle && 'Car: ' + vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model,
     vehicle?.notes && 'Notes: ' + vehicle.notes,
     'Could you confirm compatibility, stock and the total price including installation? Thank you!'
@@ -124,14 +124,14 @@ const clearProduct=$('clear-interest').onclick;$('clear-interest').onclick=()=>{
 // carries the model name (e.g. "APEX 7870") into the WhatsApp enquiry like a category does.
 const lineup=window.EXCEDIO_PRODUCTS||[];
 const modelName=p=>p.series+(p.code.startsWith('Model ')?' '+p.code.slice(6):' '+p.code);
-function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=modelName(p)+' poster '+(i+1)+' of '+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
+function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=modelName(p)+' image '+(i+1)+' of '+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
 function openModel(p,card){activeCard=card;$('product-name').textContent=modelName(p);$('product-tier').textContent=p.tier+' — '+p.tagline;$('product-tier').hidden=false;$('product-description').textContent=p.description;
  $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label','Show poster '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
  showImage(p,0);$('product-media').hidden=false;
  $('product-specs').replaceChildren(...p.specs.flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
  dialog.showModal();}
-function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[0];img.alt=modelName(p)+' product poster';img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));card.onclick=()=>openModel(p,card);return card;}
-// Categories double as filters. Driving Safety and Car Audio have no supplied models yet, so they
+function modelCard(p){const card=el('button',null,'model-card');card.type='button';const photo=el('div',null,'model-photo');const img=el('img');img.src='assets/products/'+p.images[0];img.alt=modelName(p);img.loading='lazy';img.decoding='async';img.width=1000;img.height=1000;photo.append(img);card.append(photo,el('p',p.tier,'model-tier'),el('h4',p.series,'model-series'),el('p',p.code,'model-code'),el('p',p.tagline,'model-tagline'));card.onclick=()=>openModel(p,card);return card;}
+// Categories double as filters. Categories without listings
 // show an "ask a dealer" card instead of an empty grid.
 const categoryNames=Object.values(categories).map(c=>c[0]);let activeCategory='';
 function soonCard(name){const card=el('div',null,'model-card soon');card.append(el('p','Coming soon','model-tier'),el('h4',name,'model-series'),el('p',categories[Object.keys(categories).find(k=>categories[k][0]===name)][1],'model-tagline'));const ask=el('button','Ask a dealer ↗','button lime');ask.type='button';ask.onclick=()=>{interest=name;page=1;render();$('car-product').value=name;$('dealers').scrollIntoView({block:'start'});};card.append(ask);return card;}
