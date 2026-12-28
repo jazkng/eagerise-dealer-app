@@ -35,7 +35,19 @@ while (walker.nextNode()) {
   const source = node.data;
   const key = sourceLabels['text:' + source.trim()] || source.trim();
   if (Object.hasOwn(translations, key)) {
-    labels.push(() => { node.data = source.replace(source.trim(), () => t(key)); });
+    const parent = node.parentNode;
+    const slot = Array.prototype.indexOf.call(parent.childNodes, node);
+    labels.push(() => {
+      // 👑 Some translators replace the original text with nested font tags. Restore just
+      // that label on a language change, preserving adjacent icons, links and form state.
+      if (node.parentNode !== parent && parent.isConnected) {
+        const current = parent.childNodes[slot];
+        if (current?.nodeType === Node.TEXT_NODE || current?.nodeName === 'FONT') {
+          current.replaceWith(node);
+        }
+      }
+      node.data = source.replace(source.trim(), () => t(key));
+    });
   }
 }
 for (const attribute of ['aria-label','alt','label','placeholder']) {
@@ -73,7 +85,12 @@ function syncHome() {
 }
 
 function localizePage() {
-  document.getElementById('language-code').textContent = language.selectedOptions[0].text;
+  // The switcher's native names must survive translation of the surrounding document.
+  const names = {en:'EN', zh:'中文', ms:'BM'};
+  for (const option of language.options) {
+    if (option.text !== names[option.value]) option.text = names[option.value];
+  }
+  document.getElementById('language-code').textContent = names[language.value];
   document.documentElement.lang = language.value === 'zh' ? 'zh-Hans' : language.value;
   for (const link of document.querySelectorAll('a[data-model]')) link.href = productPath(link.dataset.model);
   labels.forEach(update => update());
@@ -825,7 +842,8 @@ const compactCategories = {
 function localizeFilter(button) {
   const label = button.dataset.label;
   const category = compactCategories[label];
-  button.querySelector('.filter-name').textContent = t(category ? category[0] : label);
+  const caption = el('span', t(category ? category[0] : label), 'filter-name');
+  button.replaceChildren(...button.querySelectorAll('svg'), caption);
   if (category) button.title = t(label);
 }
 
@@ -844,7 +862,6 @@ function addFilter(group, label, onSelect) {
     svg.append(path);
     button.append(svg);
   }
-  button.append(el('span', null, 'filter-name'));
   localizeFilter(button);
   button.onclick = () => {
     onSelect();

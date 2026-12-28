@@ -44,6 +44,8 @@ for region, (prefix, lang, heading) in locales.items():
         html = (root / prefix.lstrip('/') / (name or 'index.html')).read_text()
         page = Page(html)
         assert page.one('html')['lang'] == lang and heading in html, url
+        assert page.one('html')['translate'] == 'no'
+        assert page.one('meta', name='google')['content'] == 'notranslate'
         assert page.one('meta', name='robots')['content'].startswith('index,follow')
         assert page.one('link', rel='canonical')['href'] == url
         assert page.one('meta', property='og:url')['content'] == url
