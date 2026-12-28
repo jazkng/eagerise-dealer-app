@@ -1,5 +1,8 @@
 // English source text → Simplified Chinese and Bahasa Melayu.
 const translations = {
+  "Browse ({n})": ["查看全部 ({n})", "Lihat ({n})"],
+  "Car makes": ["汽车品牌", "Jenama kereta"],
+  "{make} models": ["{make} 车款", "Model {make}"],
   "1 · Car details": ["1 · 车辆资料", "1 · Kereta"],
   "2 · Choose a dealer": ["2 · 选门店", "2 · Pilih pengedar"],
   "Next: choose a dealer →": ["下一步，选门店询价 →", "Seterusnya, pilih pengedar →"],
