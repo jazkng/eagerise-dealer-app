@@ -32,3 +32,11 @@ Keep `noindex,nofollow`. Category pictures are conceptual AI illustrations. Deal
 
 ## Private traffic reports
 In the Vercel project serving the customer domain, enable Web Analytics and verify the plan supports custom events before relying on dealer counts. Redeploy after enabling if prompted. In Analytics, filter by production hostname and date. Visitors are estimates, page views count loads, and Events → Dealer Click groups clicks by dealer, region and action (WhatsApp, Call, Maps). Repeat clicks count. This does not verify sales. No historical backfill. Privacy signals and blockers can reduce totals. Test once on the live domain and confirm both view and event in the signed-in dashboard.
+
+## Catalogue and enquiry checks
+
+Deploy the entire generated dist directory. The build also writes one static HTML entry per product ID with canonical URLs and sharing metadata for www.excedio.com.my. Test a direct visit to /apex-7870.html and follow the installed-price button to the directory. Retain noindex,nofollow until publication of verified business details and search indexing have been approved.
+
+Location is requested only on a button click. The embedded Google Maps address search loads only when a visitor opens a map. Confirm addresses with the store. Google Maps and Waze links are available separately if the embedded view is blocked.
+
+In Vercel, check custom event availability before reporting conversion rates. Product View, Product Comparison, Screen Choice, Storage Choice, Price Request and Car Enquiry use catalogue IDs or the value general. Car Enquiry records applying the form locally. Neither that event nor Dealer Click confirms delivery or a sale. Keep car details, notes, phone numbers and coordinates out of event payloads.

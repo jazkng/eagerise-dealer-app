@@ -188,6 +188,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert len(known)==107 and len(ordered)==122
         p.click('#next')
         assert p.locator('.distance').count()==9
+        if p.is_visible('#filter-toggle'): p.click('#filter-toggle')
         p.select_option('#state','Johor')
         p.fill('#search','AZ Audio')
         p.select_option('#language','zh')
@@ -209,6 +210,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     # Simulate validated pins without changing any records on disk.
     p=b.new_page(permissions=['geolocation'],geolocation={'latitude':3.15,'longitude':101.7})
     p.goto(f'http://127.0.0.1:{server.server_port}/?state=Johor')
+    assert not p.locator('.distance').count()
+    p.click('#locate')
     p.wait_for_selector('.distance',timeout=5000)
     assert p.input_value('#state')=='Johor'
     p.evaluate("""() => {
@@ -221,6 +224,61 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     p.click('#locate')
     p.context.set_geolocation({'latitude':3.15,'longitude':101.7,'accuracy':50000})
     p.click('#locate')
+    p.wait_for_function("document.querySelector('#area-status').innerText.includes('imprecise')", timeout=5000)
     assert 'imprecise' in p.inner_text('#area-status') and p.is_enabled('#locate')
     p.close()
+    # Smoke-test the built product URLs and the consent-based enquiry flow.
+    base = f'http://127.0.0.1:{server.server_port}/'
+    p = b.new_page(viewport={'width':390,'height':800}, reduced_motion='reduce')
+    p.set_default_timeout(6000)
+    p.route('https://www.google.com/**', lambda route: route.abort())
+    p.add_init_script("""window.geoCalls = 0;
+        navigator.geolocation.getCurrentPosition = (ok,err) => { geoCalls++; err({code:1}) }""")
+    p.goto(base)
+    assert p.evaluate('geoCalls') == 0
+    p.click('.slide:visible a')
+    assert p.inner_text('#product-name') == 'APEX 7870'
+    p.click('#compare-model')
+    before = p.locator('#comparison-table tbody tr').count()
+    p.check('#differences')
+    assert 0 < p.locator('#comparison-table tbody tr').count() < before
+    p.click('#compare-close')
+    p.click('#hero-car')
+    p.fill('#car-make','Audi')
+    assert p.locator('#suggestions button').count()==3
+    assert '12.3″' in p.inner_text('#suggestions')
+    p.fill('#car-make','Perodua')
+    assert p.locator('#car-models option[value="Myvi"]').count() == 1
+    p.fill('#car-model','Myvi')
+    p.fill('#car-year','2022')
+    p.select_option('#goal','mobile')
+    p.click('#suggestions button')
+    assert p.input_value('#car-product') == 'VISION T9'
+    p.click('#vehicle-form [type=submit]')
+    p.click('#preview')
+    assert 'Myvi' in p.inner_text('#draft-message') and 'VISION T9' in p.inner_text('#draft-message')
+    assert 'Myvi' not in p.url
+    p.click('#close-draft')
+    assert not p.is_visible('#state')
+    p.click('#filter-toggle')
+    p.select_option('#state','Johor')
+    p.locator('.view-map').first.click()
+    assert p.get_attribute('#waze','href').startswith('https://waze.com/ul?q=')
+    assert 'Malaysia' in p.get_attribute('#map-frame iframe','src')
+    p.click('#close-map')
+    assert not p.locator('#map-frame iframe').count()
+    p.click('#locate')
+    assert p.evaluate('geoCalls') == 1 and 'Location is off' in p.inner_text('#area-status')
+    assert p.input_value('#state') == 'Johor'
+    for slug in p.evaluate('lineup.map(item=>item.id)'):
+        response = p.goto(base + slug + '.html')
+        assert response.ok and p.is_visible('#product-dialog')
+        assert p.get_attribute('#product-dialog','data-product') == slug
+        assert p.get_attribute('link[rel=canonical]', 'href').endswith('/'+slug+'.html')
+        assert p.get_attribute('#zoom','href') == p.get_attribute('#product-image','src')
+        p.click('#product-dealer')
+        p.wait_for_url('**#dealers')
+        assert urlsplit(p.url).path=='/' and p.input_value('#car-product')
+    p.close()
+    print('Model pages, comparison, suggestions, enquiry preview, map links and permission recovery OK',flush=True)
     server.shutdown()

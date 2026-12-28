@@ -30,7 +30,7 @@ for (const attribute of ['aria-label','alt','label','placeholder']) {
 function localizePage() {
   document.getElementById('language-code').textContent = language.selectedOptions[0].text;
   document.documentElement.lang = language.value === 'zh' ? 'zh-Hans' : language.value;
-  document.title = t('EXCEDIO — Smart Technology in Motion');
+  if (!document.body.dataset.model) document.title = t('EXCEDIO — Smart Technology in Motion');
   labels.forEach(update => update());
 }
 localizePage();
@@ -42,6 +42,10 @@ const size=9;let page=1,filtered=[];
 let interest='';
 let vehicle=null;
 let distances = null;
+// Only fixed event names and catalogue IDs can be reported. Never send form values.
+function track(name, product) {
+  window.va?.('event', {name, data:{model:product?.id || 'general'}});
+}
 function enquiryMessage(d) {
   return [
     t('Hi {name}! I found your store on the Excedio Malaysia website (www.excedio.com.my).', {name:d.name}),
@@ -133,13 +137,13 @@ function dealerActions(d) {
     const href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(enquiryMessage(d));
     const wa = contactLink('whatsapp', 'WhatsApp', href, 'WhatsApp ' + d.name + ' · ' + number);
     const local = number.replace('+60','0').replace(/^(\d{3})(\d+)(\d{4})$/, '$1 $2 $3');
-    wa.append(el('span', local));
+    wa.append(el('strong', 'WhatsApp'), el('span', local));
     actions.append(wa);
   }
   if (/^\+60[3-9]\d{7,9}$/.test(d.phone)) {
     const call = contactLink('call', t('Call'), 'tel:' + d.phone, t('Call') + ' ' + d.name + ' · ' + d.phone);
     const local = d.phone.replace('+60','0').replace(/^(0[3-9])(\d{3,4})(\d{4})$/, '$1 $2 $3');
-    call.append(el('span', local));
+    call.append(el('strong', t('Call')), el('span', local));
     actions.append(call);
   }
   if (d.postcode && d.address && d.state) {
@@ -190,6 +194,35 @@ function dealerOrder(a, b) {
     || a.name.localeCompare(b.name);
 }
 
+// Only load the map service for a deliberate address lookup. Never use area centroids.
+function hideMap() {
+  $('map-panel').hidden = true;
+  $('map-frame').replaceChildren();
+  results.querySelector('.mapped')?.classList.remove('mapped');
+}
+$('close-map').onclick = () => {
+  const trigger = results.querySelector('.mapped .view-map');
+  hideMap();
+  trigger?.focus();
+};
+function showMap(d, card) {
+  hideMap();
+  const query = encodeURIComponent(mapAddress(d));
+  const frame = el('iframe');
+  frame.title = 'Google Maps · ' + d.name;
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = 'https://www.google.com/maps?q=' + query + '&output=embed';
+  $('map-name').textContent = displayText(d.name);
+  $('map-address').textContent = displayText(mapAddress(d));
+  $('external-map').href = card.querySelector('.map-link').href;
+  $('waze').href = 'https://waze.com/ul?q=' + query;
+  $('map-frame').replaceChildren(frame);
+  card.classList.add('mapped');
+  $('map-panel').hidden = false;
+  $('close-map').focus({preventScroll:true});
+  if (!matchMedia('(min-width:1100px)').matches) $('map-panel').scrollIntoView({block:'start'});
+}
+
 function dealerCard(d) {
   const card = el('article', null, 'dealer');
   const region = [d.city,d.state].filter(Boolean);
@@ -214,10 +247,22 @@ function dealerCard(d) {
     .replace(/\bN\.S\.?$/i, 'Negeri Sembilan');
   const lines = [address, !region.length && t('Location details coming soon')].filter(Boolean);
   card.append(el('address', lines.join(' · ') || t('Contact the store for its address.')), dealerActions(d));
+  if (card.querySelector('.map-link')) {
+    const button = el('button', t('View map'), 'view-map');
+    button.setAttribute('aria-label', t('View map') + ' · ' + d.name);
+    button.onclick = () => showMap(d, card);
+    card.querySelector('address').append(' ', button);
+  }
   return card;
 }
 
+const toggle = $('filter-toggle');
+toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
 function render() {
+  hideMap();
+  const area = [city.value,state.value].filter(Boolean).join(', ');
+  toggle.textContent = area ? t('Filters') + ' •' : t('Filters');
+  toggle.setAttribute('aria-label', [t('Filters'),area].filter(Boolean).join(' · '));
   const terms = normalize(search.value).split(' ').filter(Boolean);
   filtered = dealers.filter(d => (!state.value || d.state === state.value) && (!city.value || d.city === city.value)
     && terms.every(term => normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(term)))
@@ -245,6 +290,7 @@ function setInterest(value) {
   render();
 }
 $('product-dealer').onclick = () => {
+  track('Price Request', lineup.find(p => p.id === dialog.dataset.product));
   setInterest(dialog.dataset.enquiry);
   dialog.close();
 };
@@ -261,7 +307,71 @@ restoreFilters();
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
 for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':t('Please enter your car details.')));
 const carDialog = $('vehicle-enquiry');
-$('ask-car').onclick = () => carDialog.showModal();
+// Suggestions are based on catalogue features, not an assertion of vehicle fit.
+const popularModels = {
+  perodua:['Myvi','Axia','Bezza','Alza','Ativa','Aruz'],
+  proton:['Saga','Persona','Iriz','X50','X70','S70'],
+  toyota:['Vios','Yaris','Corolla','Hilux','Alphard'],
+  honda:['City','Civic','HR-V','CR-V','Jazz'],
+  mazda:['CX-5','CX-3','Mazda 3'], nissan:['Almera','Serena','Navara']
+};
+const goals = {
+  daily:['core-t100','wide-t133'], mobile:['vision-t9'],
+  wireless:['elite-7865','apex-7870'], parking:['3d-360-camera','6-way-360-camera'],
+  sound:['clif-audio']
+};
+function suggestCars() {
+  const models = popularModels[$('car-make').value.trim().toLowerCase()];
+  $('car-models').replaceChildren(...(Array.isArray(models) ? models : []).map(name=>new Option(name,name)));
+}
+function suggestProducts() {
+  // The supplier names three makes for 12.3″ trim. A design is not a fitment guarantee.
+  const make = $('car-make').value.trim().toLowerCase();
+  const trim = ['bmw','audi','mercedes-benz'].includes(make) && !$('goal').value;
+  const ids = trim ? lineup.filter(p => p.specs.some(([key]) => key === '12.3″ designs')).map(p => p.id)
+    : goals[$('goal').value] || [];
+  $('suggestion-note').textContent = t(trim
+    ? '12.3″ designs for this make. Ask a dealer to check the model, year and dashboard.'
+    : 'Options to discuss with a dealer. Fit depends on your vehicle.');
+  $('suggestions').hidden = !ids.length;
+  $('suggestions').querySelector('div').replaceChildren(...ids.map(id => {
+    const product = lineup.find(item => item.id === id);
+    const value = trim ? sizeName(product,12.3) : modelName(product);
+    const button = el('button', (trim ? displayInterest(value) : product.series) + ' · ' + t(product.tagline));
+    button.type = 'button';
+    const selected = trim ? $('car-product').value === value : variants.get($('car-product').value)?.product === product;
+    button.setAttribute('aria-pressed', String(selected));
+    button.onclick = () => {
+      if (!selected) {
+        $('car-product').value = value;
+        carMemory();
+      }
+      suggestProducts();
+      $('car-product').focus();
+    };
+    return button;
+  }));
+}
+$('car-make').addEventListener('input', () => { suggestCars(); suggestProducts(); });
+$('goal').onchange = suggestProducts;
+$('car-product').addEventListener('change', suggestProducts);
+function askCar() {
+  suggestCars();
+  suggestProducts();
+  carDialog.showModal();
+  carDialog.scrollTop = 0;
+}
+for (const id of ['hero-car','install-car','ask-car']) $(id).onclick = askCar;
+
+$('preview').onclick = () => {
+  $('draft-message').textContent = enquiryMessage({name:t('Dealer')});
+  $('draft').showModal();
+};
+$('close-draft').onclick = () => $('draft').close();
+$('edit-draft').onclick = () => {
+  $('draft').close();
+  askCar();
+};
 $('close-car').onclick = () => carDialog.close();
 vehicleForm.addEventListener('submit', e => {
   e.preventDefault();
@@ -274,6 +384,7 @@ vehicleForm.addEventListener('submit', e => {
   const memory = $('car-memory').value;
   setInterest(memory ? product + ' · ' + memory : product);
   const variant = variants.get(product);
+  track('Car Enquiry', variant?.product);
   if (variant) choices.set(variant.product.id, {screen:variant.screen, memory});
   $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · ' + t('Choose a dealer and tap WhatsApp.');
   carDialog.close();
@@ -291,7 +402,7 @@ vehicleForm.addEventListener('reset', () => {
 // carries the model name (e.g. "APEX 7870") into the WhatsApp enquiry like a category does.
 const lineup=window.EXCEDIO_PRODUCTS||[];
 const modelName=p=>p.series+(p.code.startsWith('Model ')?' '+p.code.slice(6):' '+p.code);
-function showImage(p,i){$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=displayInterest(modelName(p))+' · '+(i+1)+'/'+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
+function showImage(p,i){$('zoom').href='assets/products/'+p.images[i];$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=displayInterest(modelName(p))+' · '+(i+1)+'/'+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
 function sizeName(product, size) {
   return modelName(product) + ' · ' + size + '″';
 }
@@ -336,6 +447,7 @@ function setupSizes(product) {
       const button = el('button', displayInterest(option));
       button.setAttribute('aria-pressed', String(memory === option));
       button.onclick = () => {
+        track('Storage Choice', product);
         memory = memory === option ? '' : option;
         update();
         $('memory').children[available.indexOf(option)].focus({preventScroll:true});
@@ -348,6 +460,7 @@ function setupSizes(product) {
     const button = el('button', size + '″');
     if (product.sizeLabels) button.append(el('small', t(product.sizeLabels[i])));
     button.onclick = () => {
+      track('Screen Choice', product);
       screen = screen === size ? null : size;
       update();
       showImage(product, posterIndex(product, screen));
@@ -395,6 +508,10 @@ function syncOptions() {
 
 function openModel(p, card) {
   activeCard = card;
+  dialog.dataset.product = p.id;
+  $('permalink').href = p.id + '.html';
+  $('spec-sheet').open = matchMedia('(min-width: 900px)').matches;
+  track('Product View', p);
   $('compare-model').onclick = () => {
     comparisonTrigger = card;
     dialog.close();
@@ -425,6 +542,7 @@ function modelCard(p) {
   photo.append(img);
   card.append(photo, el('h4',p.series,'model-series'),
     el('p',t(p.code).replace('Model ', t('Model') + ' '),'model-code'));
+  card.append(el('p', t(p.tagline), 'selling-point'));
   if (p.sizes) {
     const sizes = el('div', null, 'card-sizes');
     sizes.append(...p.sizes.map(size => el('span', size + '″', size === activeSize ? 'matched' : '')));
@@ -523,6 +641,7 @@ function openComparison(first) {
   const left = first || compatible[0] || candidates[0] || lineup[0];
   const right = [...compatible, ...candidates, ...pair, ...lineup].find(p => p !== left);
   pair = [left, right];
+  track('Product Comparison', left);
   renderComparison();
   comparison.showModal();
 }
@@ -548,7 +667,7 @@ function renderComparison() {
     cell.append(photo, displayInterest(modelName(product)));
     titles.append(cell);
     const choose = i ? $('choose-b') : $('choose-a');
-    choose.setAttribute('aria-label', t('View details') + ' · ' + displayInterest(modelName(product)));
+    choose.textContent = t('View {model}', {model:product.series});
     choose.onclick = () => {
       comparison.close();
       openModel(product, comparisonTrigger);
@@ -556,7 +675,10 @@ function renderComparison() {
   });
 
   function row(label, values) {
+    const different = values[0] !== values[1];
+    if (!different && $('differences').checked) return;
     const title = el('tr');
+    if (different) title.className = 'different';
     const heading = el('th', label);
     heading.colSpan = 2;
     heading.scope = 'row';
@@ -580,6 +702,7 @@ function renderComparison() {
   comparison.querySelector('.compare-scroll').scrollTop = 0;
 }
 
+$('differences').onchange = renderComparison;
 let comparisonTrigger;
 for (const id of ['compare-open','dock-compare']) {
   $(id).onclick = () => {
@@ -598,6 +721,13 @@ $('compare-close').onclick = () => comparison.close();
 // Manual carousel keeps the selected model in view.
 const carousel = $('hero-slides');
 const slides = [...carousel.querySelectorAll('.slide')];
+for (const link of carousel.querySelectorAll('[data-model]')) {
+  link.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openModel(lineup.find(item => item.id === link.dataset.model), link);
+  };
+}
 let current = 0;
 function changeSlide(direction) {
   current = (current + direction + slides.length) % slides.length;
@@ -758,7 +888,7 @@ function setArea(message) {
   locate.lastChild.data = t(distances ? 'Hide distances' : 'Use my location');
 }
 
-function locateDealers(manual = false) {
+function locateDealers() {
   if (locate.disabled) return;
   locate.disabled = true;
   setArea('Finding your location…');
@@ -774,24 +904,23 @@ function locateDealers(manual = false) {
     }
     // Keep only computed distances in memory. Filters may have changed during the permission prompt.
     distances = dealerDistances(coords);
-    if (manual) page = 1;
+    page = 1;
     finish('');
     render();
-    if (manual) showResults();
+    showResults();
   }, error => finish(error.code === 1
     ? 'Location is off. Search manually or allow location in your browser and try again.'
     : 'Location unavailable. Try again or search by town or postcode.'),
   {timeout:10000, maximumAge:0, enableHighAccuracy:true});
 }
 locate.onclick = () => {
-  if (!distances) return locateDealers(true);
+  if (!distances) return locateDealers();
   distances = null;
   page = 1;
   setArea('');
   render();
 };
-// Preserve a deep link to a specific page, but allow sorting within shared filters.
-if (page === 1) locateDealers();
+// Only the location button may request browser permission.
 
 language.onchange = () => {
   try { localStorage.setItem('excedio-language', language.value); } catch {}
@@ -812,3 +941,18 @@ language.onchange = () => {
   render();
   highlightSection();
 };
+
+// Static product URLs open the same accessible configuration dialog.
+const landing = lineup.find(product => product.id === document.body.dataset.model);
+if (landing && !location.hash) {
+  openModel(landing, $('products'));
+  dialog.addEventListener('close', () => {
+    const url = new URL('./', location.href);
+    url.search = location.search;
+    url.hash = location.hash || '#products';
+    history.replaceState(null, '', url);
+    delete document.body.dataset.model;
+    document.title = t('EXCEDIO — Smart Technology in Motion');
+    if (url.hash === '#products') $('products').scrollIntoView();
+  }, {once:true});
+}
