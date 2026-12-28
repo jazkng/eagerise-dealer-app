@@ -1,16 +1,16 @@
 # Excedio website V1
 
-Local, responsive brand website. Open index.html directly, or serve this directory with any static web server. No build step, third-party scripts, API key or backend is required.
+Responsive static website for Excedio Malaysia. Build and serve dist at the domain root for the multilingual website and dealer locator.
 
 Includes brand homepage, four provisional category entry points, brand introduction, dealer search with dependent state/city filters and pagination, phone links, Google Maps search links for fuller addresses, support FAQs and mobile navigation.
 
 Data: 122 listed stores (17 removed on owner request, 2026-12-28), excluding the unnamed account and consolidating the three old-account pairs. The original five reports remain authoritative; the later consolidated workbook omitted some contact data. Only name, address, state, city, postcode and primary phone candidate are exposed. Private account codes, salesperson data and credit terms are excluded. WhatsApp buttons follow the owner-approved mobile-prefix rule (01 numbers), including secondary mobile numbers. Active WhatsApp accounts have not been independently checked. Precise coordinates and current authorised status remain unverified.
 
-Product categories and conceptual CSS illustrations are V1 design content based on the prior brief, not a confirmed product catalogue. Supply current models, specifications and product photos before public release. The actual supplied Excedio PDF logo is used. No office address or brand phone is displayed.
+The catalogue uses supplier copy and posters. Product thumbnails and installation scenes are illustrative. No office address or brand phone is displayed.
 
 For updates edit dealers.js. Store phone as +60 digits. Store mobile numbers in mobiles. 01 numbers open WhatsApp with a prefilled enquiry; primary landlines open the phone dialler. Product category selection carries into the enquiry. Filters persist in the URL; more complete addresses sort first. Missing cities/states are blank. Maps links perform a search, not verified navigation. Latitude/longitude slots are reserved; nearby ranking and embedded map are not enabled until positions are verified.
 
-Published as a client preview at https://excedio-preview.jazkng2012.chatgpt.site. noindex is intentional for this draft. Before release confirm public dealer list, phone types, brand/product copy, asset rights and intended hosting/domain, then change indexing settings. No form sends messages or stores visitors' location.
+The owner confirmed the published product and dealer lists and approved indexing for https://www.excedio.com.my/. No form sends messages or stores visitors’ location.
 
 Category images updated using built-in image_gen: unbranded photorealistic multimedia dashboard, surround-view parking display, windshield dashcam and component audio set. AI illustrations, not verified Excedio product photos. The original prompt file was outside the imported source and is not included here.
 
@@ -34,7 +34,11 @@ python3 -m http.server 8000 --directory dist
 
 Edit root source files; the build copies them into `dist/`. Commit source and generated output together. See [deployment guide](DEPLOYMENT_GUIDE.md), [module map](docs/MODULE_MAP.md) and [project memory](PROJECT_MEMORY.md).
 
-ChatGPT Sites and GitHub keep separate source repositories. This import does not set up automatic synchronization. Existing public-preview indexing settings and business behavior are preserved.
+ChatGPT Sites and GitHub keep separate source repositories. The original client preview is independent of the public domain.
+
+### Search and sharing
+
+Builds generate English, simplified Chinese and Malay HTML, localized links, JSON-LD, robots.txt and sitemap.xml. Run `python3 tests/seo.py` after building to check the static website with the Python standard library. Live language changes keep the current section and query. Use clean canonical URLs for sharing. See the deployment guide for Search Console.
 
 ### Shopping interface checks
 
