@@ -922,7 +922,25 @@ locate.onclick = () => {
 };
 // Only the location button may request browser permission.
 
+// Translation rebuilds the cards and changes line breaks above the viewport.
+// Anchor by position in the unchanged catalogue or dealer order, not by DOM identity.
+function readingPosition() {
+  const blocks = 'main > section, .model-card, #filters, .dealer, .faq details, footer';
+  const edge = document.querySelector('header').getBoundingClientRect().bottom + 4;
+  const items = [...document.querySelectorAll(blocks)];
+  const index = items.findLastIndex(item => item.getBoundingClientRect().top <= edge);
+  if (index <= 0) return;
+  const top = items[index].getBoundingClientRect().top;
+  return () => {
+    const current = document.querySelectorAll(blocks)[index];
+    if (!current) return;
+    const shift = current.getBoundingClientRect().top - top;
+    if (Math.abs(shift) > 1) window.scrollBy({top:shift, behavior:'instant'});
+  };
+}
+
 language.onchange = () => {
+  const restorePosition = readingPosition();
   try { localStorage.setItem('excedio-language', language.value); } catch {}
   localizePage();
   for (const button of [...categoryButtons, ...sizeButtons]) {
@@ -939,6 +957,7 @@ language.onchange = () => {
   syncOptions();
   renderLineup();
   render();
+  restorePosition?.();
   highlightSection();
 };
 

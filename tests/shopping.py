@@ -65,6 +65,21 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             assert p.locator('#support details[open]').count()==opened
         p.click('.to-top')
         p.wait_for_function('window.scrollY < 5')
+        # Keep the headline and current reading position stable during live switches.
+        p.evaluate('document.fonts.ready')
+        headline = p.locator('h1').bounding_box()['height']
+        p.eval_on_selector('#dealers','e => e.scrollIntoView()')
+        dealer_top = p.locator('#dealers').bounding_box()['y']
+        for locale in ['zh','ms','en']:
+            p.select_option('#language',locale)
+            p.evaluate('document.fonts.ready')
+            assert abs(p.locator('#dealers').bounding_box()['y'] - dealer_top) < 3
+            assert abs(p.locator('h1').bounding_box()['height'] - headline) < 2
+            if locale == 'zh':
+                assert p.evaluate("""() => [...document.fonts].some(f =>
+                  f.family.includes('Excedio SC') && f.status === 'loaded')""")
+                assert p.eval_on_selector('h1 em', 'e => getComputedStyle(e).fontStyle') == 'normal'
+        p.evaluate('scrollTo(0,0)')
         for lang in ['ms','zh','en']:
             p.select_option('#language',lang)
             assert p.inner_text('#language-code')=={'zh':'中文','ms':'BM','en':'EN'}[lang]
