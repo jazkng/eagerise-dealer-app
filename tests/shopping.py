@@ -431,4 +431,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     assert not errors, errors
     p.close()
     print('Localized product links, dealer handoff, retranslation and canonical URL updates OK',flush=True)
+    # Simulate a translator that ignores the opt-out and detaches UI text nodes.
+    p=b.new_page(viewport={'width':1620,'height':850},reduced_motion='reduce')
+    p.goto(base + 'zh/#products')
+    p.evaluate("""() => {
+        for (const [selector, text] of Object.entries({
+            '#nav .nav-cta':'Find a Distributor', '#products h2':'Products',
+            '#compare-open':'Appeal', '#size-filter button':'all sizes',
+            '#language option[value=zh]':'Chinese', '.selling-point':'Incorrect text'
+        })) {
+            const wrapper = document.createElement('font');
+            wrapper.appendChild(document.createElement('font')).textContent = text;
+            document.querySelector(selector).lastChild.replaceWith(wrapper);
+        }
+    }""")
+    p.select_option('#language','ms')
+    assert p.inner_text('#products h2') == 'Produk'
+    p.select_option('#language','zh')
+    for selector,expected in {
+        '#language-code':'中文', '#language option[value=zh]':'中文',
+        '#nav .nav-cta':'找经销商', '#products h2':'产品', '#compare-open':'对比',
+        '#size-filter button':'全部尺寸', '.model-code':'型号 7870',
+        '.selling-point':'2K 画质，支持六路影像。'
+    }.items():
+        assert p.locator(selector).first.text_content().strip() == expected, selector
+    assert p.locator('#nav .nav-cta svg').count() == 1
+    assert p.locator('.selling-point').evaluate_all(
+        """nodes => nodes.every(n => !n.translate && /[一-鿿]/.test(n.textContent))""")
+    p.close()
+    print('Chinese navigation, filters and catalogue after external translation OK',flush=True)
     server.shutdown()
