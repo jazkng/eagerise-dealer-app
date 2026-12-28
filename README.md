@@ -39,3 +39,7 @@ ChatGPT Sites and GitHub keep separate source repositories. This import does not
 ### Shopping interface checks
 
 After building, run `python3 tests/shopping.py` with Python Playwright and Chromium installed. The optional test serves dist on a temporary loopback port and inspects WhatsApp URLs without sending messages. It checks comparison, RAM/storage restrictions, size choices, language persistence, dealer navigation and enquiry drafts. Maintain translations in assets/languages.js alongside the English interface copy. Product posters and registered business details keep their original language.
+
+### Product links and recommendations
+
+Serve the built dist directory to test individual product URLs. Each static page opens the shared configurator, including the original supplier posters. The new fitting scene is an AI illustration. Selecting an upgrade priority suggests catalogue products. The 12.3-inch designs are shown only for the makes listed in the supplier specifications. These suggestions do not establish compatibility for a particular year or trim. Dealers confirm fit, installed price and warranty terms.
