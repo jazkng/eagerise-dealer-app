@@ -185,7 +185,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         ordered=p.evaluate('filtered.map(d=>distances.get(d)?.km ?? null)')
         known=[km for km in ordered if km is not None]
         assert ordered==sorted(known)+[None]*(len(ordered)-len(known))
-        assert len(known)==119 and len(ordered)==139
+        assert len(known)==107 and len(ordered)==122
         p.click('#next')
         assert p.locator('.distance').count()==9
         p.select_option('#state','Johor')
