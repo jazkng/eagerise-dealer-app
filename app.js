@@ -1,4 +1,13 @@
 const language = document.getElementById('language');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Start with visible content. No animation support or a blocked observer must never hide a section.
+function revealItem(item, delay = 0) {
+  if (!item.animate || reducedMotion.matches) return;
+  item.animate([{opacity:.45, translate:'0 8px'}, {opacity:1, translate:'0 0'}],
+    {duration:280, delay, fill:'backwards', easing:'ease-out'});
+}
+
 try {
   const saved = localStorage.getItem('excedio-language');
   if (['en', 'zh', 'ms'].includes(saved)) language.value = saved;
@@ -322,27 +331,98 @@ restoreFilters();
 const vehicleForm=$('vehicle-form');$('car-year').max=String(new Date().getFullYear()+1);
 for(const id of ['car-make','car-model'])$(id).addEventListener('input',()=>$(id).setCustomValidity($(id).value.trim()?'':t('Please enter your car details.')));
 const carDialog = $('vehicle-enquiry');
+// One catalogue feeds the editable inputs and the touch-friendly chooser.
+const catalogue = window.EXCEDIO_VEHICLES || {};
+const makes = Object.keys(catalogue);
+const makeField = $('car-make');
+const modelField = $('car-model');
+const makeButton = $('browse-makes');
+const modelButton = $('browse-models');
+const optionsPanel = $('vehicle-options');
+const optionGrid = $('option-grid');
+const makeKey = name => name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const makeIndex = new Map(makes.map(name => [makeKey(name), name]));
+for (const [alias, make] of [['vw','Volkswagen'],['merc','Mercedes-Benz'],['mercedes','Mercedes-Benz'],['benz','Mercedes-Benz']]) {
+  if (catalogue[make]) makeIndex.set(alias, make);
+}
+$('car-makes').replaceChildren(...makes.map(name => new Option(name,name)));
+let previousMake;
+
+function closeOptions() {
+  optionsPanel.hidden = true;
+  makeButton.setAttribute('aria-expanded','false');
+  modelButton.setAttribute('aria-expanded','false');
+}
+
+function browseVehicles(trigger) {
+  const wasOpen = trigger.getAttribute('aria-expanded') === 'true';
+  closeOptions();
+  if (wasOpen) return;
+  const choosingMake = trigger === makeButton;
+  const field = choosingMake ? makeField : modelField;
+  const make = makeIndex.get(makeKey(makeField.value));
+  const values = choosingMake ? makes : catalogue[make];
+  if (!values?.length) return;
+  $('option-title').textContent = choosingMake ? t('Car makes') : t('{make} models', {make});
+  optionGrid.replaceChildren(...values.map(value => {
+    const button = el('button',value);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(choosingMake ? value === make : value === field.value));
+    button.onclick = () => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+      if (choosingMake) browseVehicles(modelButton);
+      else modelButton.focus();
+    };
+    return button;
+  }));
+  trigger.setAttribute('aria-expanded','true');
+  optionsPanel.hidden = false;
+  optionGrid.scrollTop = 0;
+  optionsPanel.scrollIntoView({block:'nearest',behavior:'instant'});
+  const selected = optionGrid.querySelector('[aria-pressed=true]') || optionGrid.firstElementChild;
+  selected.focus({preventScroll:true});
+  selected.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+
+makeButton.onclick = () => browseVehicles(makeButton);
+modelButton.onclick = () => browseVehicles(modelButton);
+carDialog.addEventListener('cancel', event => {
+  if (optionsPanel.hidden) return;
+  event.preventDefault();
+  const trigger = makeButton.getAttribute('aria-expanded') === 'true' ? makeButton : modelButton;
+  closeOptions();
+  trigger.focus();
+});
+vehicleForm.addEventListener('focusin', event => {
+  if (!event.target.closest('#vehicle-options, #browse-makes, #browse-models')) closeOptions();
+});
+modelField.addEventListener('input', closeOptions);
+
 // Suggestions are based on catalogue features, not an assertion of vehicle fit.
-const popularModels = {
-  perodua:['Myvi','Axia','Bezza','Alza','Ativa','Aruz'],
-  proton:['Saga','Persona','Iriz','X50','X70','S70'],
-  toyota:['Vios','Yaris','Corolla','Hilux','Alphard'],
-  honda:['City','Civic','HR-V','CR-V','Jazz'],
-  mazda:['CX-5','CX-3','Mazda 3'], nissan:['Almera','Serena','Navara']
-};
 const goals = {
   daily:['core-t100','wide-t133'], mobile:['vision-t9'],
   wireless:['elite-7865','apex-7870'], parking:['3d-360-camera','6-way-360-camera'],
   sound:['clif-audio']
 };
 function suggestCars() {
-  const models = popularModels[$('car-make').value.trim().toLowerCase()];
-  $('car-models').replaceChildren(...(Array.isArray(models) ? models : []).map(name=>new Option(name,name)));
+  closeOptions();
+  const make = makeIndex.get(makeKey(makeField.value));
+  const models = catalogue[make] || [];
+  // Only clear a previous catalogue choice on a confirmed make change. Keep custom trims.
+  if (make && previousMake && make !== previousMake && catalogue[previousMake].includes(modelField.value)
+      && !models.includes(modelField.value)) modelField.value = '';
+  if (make) previousMake = make;
+  makeButton.hidden = !makes.length;
+  makeButton.textContent = t('Browse ({n})', {n:makes.length});
+  modelButton.hidden = !models.length;
+  modelButton.textContent = t('Browse ({n})', {n:models.length});
+  $('car-models').replaceChildren(...models.map(name => new Option(name,name)));
 }
 function suggestProducts() {
   // The supplier names three makes for 12.3″ trim. A design is not a fitment guarantee.
-  const make = $('car-make').value.trim().toLowerCase();
-  const trim = ['bmw','audi','mercedes-benz'].includes(make) && !$('goal').value;
+  const make = makeIndex.get(makeKey(makeField.value));
+  const trim = ['BMW','Audi','Mercedes-Benz'].includes(make) && !$('goal').value;
   const ids = trim ? lineup.filter(p => p.specs.some(([key]) => key === '12.3″ designs')).map(p => p.id)
     : goals[$('goal').value] || [];
   $('suggestion-note').textContent = t(trim
@@ -379,6 +459,7 @@ let browsing = false;
 let locationRequest = 0;
 
 function showStep(choosing) {
+  closeOptions();
   vehicleForm.hidden = $('vehicle-title').hidden = choosing;
   quote.hidden = !choosing;
   const heading = choosing ? $('quote-title') : $('vehicle-title');
@@ -518,6 +599,7 @@ vehicleForm.addEventListener('submit', e => {
   showQuotes();
 });
 vehicleForm.addEventListener('reset', () => {
+  previousMake = undefined;
   vehicle = null;
   setInterest('');
   choices.clear();
@@ -723,7 +805,11 @@ function addFilter(group, label, onSelect) {
   }
   button.append(el('span', null, 'filter-name'));
   localizeFilter(button);
-  button.onclick = () => { onSelect(); renderLineup(); };
+  button.onclick = () => {
+    onSelect();
+    renderLineup();
+    [...$('lineup-grid').children].slice(0,4).forEach((card,i) => revealItem(card, i * 30));
+  };
   group.append(button);
   return button;
 }
@@ -1069,7 +1155,7 @@ function readingPosition() {
   };
 }
 
-language.onchange = () => {
+function updateLanguage() {
   const restorePosition = readingPosition();
   try { localStorage.setItem('excedio-language', language.value); } catch {}
   localizePage();
@@ -1089,7 +1175,47 @@ language.onchange = () => {
   render();
   restorePosition?.();
   highlightSection();
+}
+
+let localeTransition;
+language.onchange = () => {
+  if (localeTransition) {
+    localeTransition.skipTransition();
+    localeTransition = null;
+  }
+  const header = document.querySelector('header');
+  header.classList.remove('locale-updated');
+  if (reducedMotion.matches) return updateLanguage();
+
+  if (document.startViewTransition) {
+    const transition = document.startViewTransition(updateLanguage);
+    // 👑 A rapid re-selection rejects ready even though the language update still runs.
+    transition.ready.catch(() => {});
+    localeTransition = transition;
+    transition.finished.then(() => {
+      if (localeTransition === transition) {
+        localeTransition = null;
+        header.classList.add('locale-updated');
+      }
+    });
+  } else {
+    updateLanguage();
+    revealItem(document.querySelector('main'));
+    header.classList.add('locale-updated');
+  }
 };
+
+if ('IntersectionObserver' in window && !reducedMotion.matches) {
+  const entrance = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entrance.unobserve(entry.target);
+      revealItem(entry.target);
+    }
+  }, {rootMargin:'0px 0px -4% 0px'});
+  document.querySelectorAll('.section-heading, .cabin-view, .install figure, .support .faq')
+    .forEach(item => entrance.observe(item));
+}
 
 // Static product URLs open the same accessible configuration dialog.
 const landing = lineup.find(product => product.id === document.body.dataset.model);

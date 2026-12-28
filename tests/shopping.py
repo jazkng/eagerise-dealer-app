@@ -72,6 +72,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         dealer_top = p.locator('#dealers').bounding_box()['y']
         for locale in ['zh','ms','en']:
             p.select_option('#language',locale)
+            assert p.evaluate("!localeTransition && !document.querySelector('header.locale-updated')")
             p.evaluate('document.fonts.ready')
             assert abs(p.locator('#dealers').bounding_box()['y'] - dealer_top) < 3
             assert abs(p.locator('h1').bounding_box()['height'] - headline) < 2
@@ -343,4 +344,64 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert urlsplit(p.url).path=='/' and p.input_value('#car-product')
     p.close()
     print('Model pages, comparison, suggestions, enquiry preview, map links and permission recovery OK',flush=True)
+
+    # The catalogue helps users enter vehicle details without restricting free text.
+    p = b.new_page(viewport={'width':390,'height':820},has_touch=True,reduced_motion='no-preference')
+    p.set_default_timeout(6000)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.goto(base)
+    cars = p.evaluate('window.EXCEDIO_VEHICLES')
+    assert len(cars) == p.locator('#car-makes option').count() >= 57
+    assert all(names and len(set(names)) == len(names) for names in cars.values())
+    p.tap('#hero-car')
+    p.tap('#browse-makes')
+    assert p.locator('#option-grid button').count() == len(cars)
+    p.tap('#option-grid button:text-is("Toyota")')
+    assert p.locator('#option-grid button').all_text_contents() == cars['Toyota']
+    p.tap('#option-grid button:text-is("Vellfire")')
+    assert p.input_value('#car-model') == 'Vellfire' and not p.is_visible('#vehicle-options')
+    p.tap('#browse-makes')
+    p.tap('#option-grid button:text-is("Mazda")')
+    assert not p.input_value('#car-model')
+    p.keyboard.press('Escape')
+    assert p.is_visible('#vehicle-form') and not p.is_visible('#vehicle-options')
+    p.fill('#car-make','VW')
+    assert p.locator('#car-models option[value="Golf GTI"]').count() == 1
+    p.fill('#car-make','Other make')
+    assert not p.is_visible('#browse-models')
+    p.fill('#car-model','Custom trim')
+    p.fill('#car-year','2019')
+    p.tap('#vehicle-form [type=submit]')
+    assert '2019 Other make Custom trim' in p.inner_text('#quote-car')
+    p.tap('#close-car')
+
+    # Verify the animated path, rapid changes and browsers without the View Transitions API.
+    p.evaluate("""() => {
+        window.effects = [];
+        document.addEventListener('animationstart', e => effects.push(e.animationName));
+        document.querySelector('#dealers').scrollIntoView({behavior:'instant'});
+    }""")
+    dealer_top = p.locator('#dealers').bounding_box()['y']
+    p.select_option('#language','zh')
+    p.wait_for_function("effects.includes('mark-locale')")
+    if p.evaluate('!!document.startViewTransition'):
+        p.wait_for_function("effects.includes('enter-locale')")
+    assert abs(p.locator('#dealers').bounding_box()['y'] - dealer_top) < 3
+    p.evaluate("""() => {
+        const picker = document.querySelector('#language');
+        for (const code of ['en','ms','zh','ms']) {
+            picker.value = code;
+            picker.dispatchEvent(new Event('change'));
+        }
+    }""")
+    p.wait_for_function("document.documentElement.lang === 'ms' && !localeTransition")
+    assert abs(p.locator('#dealers').bounding_box()['y'] - dealer_top) < 3
+    assert p.input_value('#car-model') == 'Custom trim'
+    p.evaluate("document.startViewTransition = undefined")
+    p.select_option('#language','en')
+    assert p.inner_text('#language-code') == 'EN'
+    assert not errors, errors
+    p.close()
+    print('Vehicle chooser, manual entry, language transitions and fallback OK',flush=True)
     server.shutdown()

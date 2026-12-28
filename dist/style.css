@@ -653,3 +653,50 @@ button.model-card .card-sizes{margin-top:auto}
  #quote-list .no-distance{font-size:12px;max-width:82px;white-space:normal}
  .quote-summary{padding:12px 12px 0}
 }
+
+/* Editable vehicle fields and a touch alternative to browser datalists. */
+.car-field>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 4px;min-height:44px}
+.car-field label{margin:0}
+.car-field button{background:none;border:0;color:#096043;font-weight:650;font-size:13px;padding:0 2px}
+.car-field button::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px 7px}
+.car-field button[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:0}
+#vehicle-options{padding:12px;border-radius:14px;background:#eff4ef;scroll-margin:10px}
+#option-title{font-size:14px;color:#1d372e;font-weight:700;margin:0 0 8px}
+#option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:6px;max-height:min(32dvh,222px);overflow:auto;overscroll-behavior:contain;padding:3px;scroll-padding:3px}
+#option-grid button{font-size:14px;font-weight:600;color:#22312d;background:#fff;border:1px solid #dce4de;border-radius:9px;padding:6px 3px;line-height:1.25;overflow-wrap:anywhere}
+#option-grid button[aria-pressed=true]{color:var(--accent);background:#17231f}
+@media(hover:hover){
+ #option-grid button:hover{border-color:#729e23}
+ .car-field button:hover{text-decoration:underline}
+}
+
+/* Short responses to navigation and selection, with no looping motion. */
+@media(prefers-reduced-motion:no-preference){
+ @keyframes enter-panel{from{opacity:.3;translate:0 7px}}
+ @keyframes enter-image{from{opacity:.55;scale:1.018}}
+ @keyframes leave-locale{to{opacity:0;translate:0 -3px}}
+ @keyframes enter-locale{from{opacity:0;translate:0 5px}}
+ @keyframes mark-locale{
+  0%{opacity:0;transform:scaleX(.04)}
+  32%{opacity:1}
+  100%{opacity:0;transform:scaleX(1)}
+ }
+ ::view-transition-old(root){animation:leave-locale 245ms ease-out both}
+ ::view-transition-new(root){animation:enter-locale 245ms ease-out both}
+ ::view-transition{pointer-events:none}
+ header.locale-updated::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#8dce21 35%,var(--accent) 68%,transparent);transform-origin:left;animation:mark-locale .4s ease-out both;pointer-events:none}
+ .hero-copy{animation:enter-panel .42s ease-out}
+ dialog[open]{animation:enter-panel .2s ease-out}
+ #quote:not([hidden]),#vehicle-options:not([hidden]),#map-panel:not([hidden]),.faq details[open] p,.cabin-copy [id^="scene-"]:not([hidden]){animation:enter-panel .22s ease-out}
+ .cabin-view img:not([hidden]){animation:enter-image .32s ease-out}
+ #sizes button,#memory button,.chip,.dealer-actions a,#option-grid button,.cabin-choices button{transition:background-color .18s,color .18s,border-color .18s,transform .16s}
+ .button:active,.chip:active,#option-grid button:active{transform:scale(.98)}
+ .actions span,.text-link svg,.slide figcaption a::after{transition:translate .22s ease-out}
+ @media(hover:hover){
+  .actions .button:hover span{translate:3px 0}
+  .text-link:hover svg,.slide figcaption a:hover::after{translate:2px -2px}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ button.model-card,.dealer-actions a,.dealer-tools button,.pagination button{transition:none;transform:none}
+}

@@ -44,6 +44,10 @@ After building, run `python3 tests/shopping.py` with Python Playwright and Chrom
 
 Serve the built dist directory to test individual product URLs. Each static page opens the shared configurator, including the original supplier posters. The new fitting scene is an AI illustration. Selecting an upgrade priority suggests catalogue products. The 12.3-inch designs are shown only for the makes listed in the supplier specifications. These suggestions do not establish compatibility for a particular year or trim. Dealers confirm fit, installed price and warranty terms.
 
+### Vehicle suggestions and motion
+
+Edit assets/vehicles.js to update both the touch chooser and input suggestions. Keep common options first and allow free text for other makes and trims. These entries help prepare an enquiry. Dealers must confirm fitment. Language changes use the View Transitions API where available, with a short fade as fallback. The new effects respect the device's reduced motion setting.
+
 ### Multilingual type
 
 Manrope covers Latin lettering and numbers. The Chinese UI uses a local variable subset of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) under the SIL Open Font License in assets/fonts/noto-sans-sc-license.txt. The subset contains the Han text and Chinese punctuation from assets/languages.js. Other input falls back to the device fonts. When adding Chinese characters, regenerate the subset with FontTools and Brotli using the upstream NotoSansSC[wght].ttf, then rebuild dist.

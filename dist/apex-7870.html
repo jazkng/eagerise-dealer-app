@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="2K detail and six-way camera support. Keep maps and music side by side with split screen. Connect via wireless Apple CarPlay, tune your sound with DSP or send video over USB-C. The 13″ version has a button-free, full-touch front."><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://www.excedio.com.my/apex-7870.html"><title>APEX 7870 | EXCEDIO Malaysia</title>
 <meta property="og:title" content="APEX 7870 | EXCEDIO Malaysia"><meta property="og:url" content="https://www.excedio.com.my/apex-7870.html">
-<meta property="og:description" content="2K detail and six-way camera support. Keep maps and music side by side with split screen. Connect via wireless Apple CarPlay, tune your sound with DSP or send video over USB-C. The 13″ version has a button-free, full-touch front."><meta property="og:image" content="https://www.excedio.com.my/assets/catalogue/apex-7870.webp"><meta name="referrer" content="strict-origin"><link rel="preload" as="font" href="assets/fonts/manrope-latin.woff2" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><script defer src="dealers.js"></script><script defer src="products.js"></script><script defer src="assets/languages.js"></script><script defer src="app.js"></script></head>
+<meta property="og:description" content="2K detail and six-way camera support. Keep maps and music side by side with split screen. Connect via wireless Apple CarPlay, tune your sound with DSP or send video over USB-C. The 13″ version has a button-free, full-touch front."><meta property="og:image" content="https://www.excedio.com.my/assets/catalogue/apex-7870.webp"><meta name="referrer" content="strict-origin"><link rel="preload" as="font" href="assets/fonts/manrope-latin.woff2" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><script defer src="dealers.js"></script><script defer src="products.js"></script><script defer src="assets/languages.js"></script><script defer src="assets/vehicles.js"></script><script defer src="app.js"></script></head>
 <body data-model="apex-7870"><noscript><article class="section">
 <h1>APEX 7870</h1><p>2K detail and six-way camera support. Keep maps and music side by side with split screen. Connect via wireless Apple CarPlay, tune your sound with DSP or send video over USB-C. The 13″ version has a button-free, full-touch front.</p><a href="assets/products/apex-7870-9-10.webp">View poster</a>
 </article></noscript><a class="skip" href="#main">Skip to content</a>
@@ -84,7 +84,22 @@
 <div class="vehicle-head">
   <div class="quote-steps"><span id="step-car">1 · Car details</span><span aria-hidden="true">→</span><span id="step-dealer">2 · Choose a dealer</span></div><button id="close-car" aria-label="Close car details">×</button></div>
 <h2 id="vehicle-title" tabindex="-1" autofocus>Ask about my car</h2>
-<form id="vehicle-form"><p class="vehicle-intro">Add your car details once, then choose a dealer. You can review the message in WhatsApp before sending.</p><div><label for="car-make">Car make *</label><input id="car-make" required maxlength="50" placeholder="e.g. Perodua" list="car-makes"><datalist id="car-makes"><option value="Perodua"><option value="Proton"><option value="Toyota"><option value="Honda"><option value="Nissan"><option value="Mazda"><option value="BMW"><option value="Audi"><option value="Mercedes-Benz"></datalist></div><div><label for="car-model">Model / variant *</label><input id="car-model" list="car-models" required maxlength="80" placeholder="e.g. Myvi 1.5 AV"></div><div><label for="car-year">Model year *</label><input id="car-year" type="number" required min="1900" step="1" placeholder="e.g. 2022"></div><datalist id="car-models"></datalist>
+<form id="vehicle-form"><p class="vehicle-intro">Add your car details once, then choose a dealer. You can review the message in WhatsApp before sending.</p>
+<div class="car-field">
+  <div><label for="car-make">Car make *</label><button id="browse-makes" type="button" aria-controls="vehicle-options" aria-expanded="false"></button></div>
+  <input id="car-make" required maxlength="50" placeholder="e.g. Perodua" list="car-makes" autocomplete="off">
+  <datalist id="car-makes"></datalist>
+</div>
+<div class="car-field">
+  <div><label for="car-model">Model / variant *</label><button id="browse-models" type="button" aria-controls="vehicle-options" aria-expanded="false" hidden></button></div>
+  <input id="car-model" list="car-models" required maxlength="80" placeholder="e.g. Myvi 1.5 AV" autocomplete="off">
+  <datalist id="car-models"></datalist>
+</div>
+<div id="vehicle-options" class="vehicle-wide" hidden>
+  <p id="option-title"></p>
+  <div id="option-grid" role="group" aria-labelledby="option-title"></div>
+</div>
+<div><label for="car-year">Model year *</label><input id="car-year" type="number" required min="1900" step="1" placeholder="e.g. 2022"></div>
 <div><label for="goal">Upgrade priority</label><select id="goal">
 <option value="">Help me choose</option><option value="daily">Everyday navigation</option>
 <option value="mobile">Built-in 4G</option><option value="wireless">Wireless CarPlay</option>
