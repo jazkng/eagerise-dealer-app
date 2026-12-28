@@ -46,11 +46,15 @@ let distances = null;
 function track(name, product) {
   window.va?.('event', {name, data:{model:product?.id || 'general'}});
 }
+function priorityLabel() {
+  return vehicle?.goal ? [...$('goal').options].find(option => option.value === vehicle.goal)?.text || '' : '';
+}
 function enquiryMessage(d) {
   return [
     t('Hi {name}! I found your store on the Excedio Malaysia website (www.excedio.com.my).', {name:d.name}),
     interest ? t('I’m interested in') + ' ' + (/^(Excedio |Clif Designs |Car Audio$)/i.test(interest) ? '' : 'Excedio ') + displayInterest(interest) : t('Could you recommend an Excedio upgrade for my car?'),
     vehicle && t('Car') + ': ' + vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model,
+    vehicle?.goal && t('Upgrade priority') + ': ' + priorityLabel(),
     vehicle?.notes && t('Notes') + ': ' + vehicle.notes,
     t('Could you confirm compatibility, stock and the total price including installation? Thank you!')
   ].filter(Boolean).join('\n\n');
@@ -131,22 +135,22 @@ function mapAddress({address, postcode, city, state}) {
   return parts.join(', ');
 }
 
-function dealerActions(d) {
+function dealerActions(d, forQuote) {
   const actions = el('div', null, 'dealer-actions');
   for (const number of d.mobiles || []) {
     const href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(enquiryMessage(d));
     const wa = contactLink('whatsapp', 'WhatsApp', href, 'WhatsApp ' + d.name + ' · ' + number);
     const local = number.replace('+60','0').replace(/^(\d{3})(\d+)(\d{4})$/, '$1 $2 $3');
-    wa.append(el('strong', 'WhatsApp'), el('span', local));
+    wa.append(el('strong', forQuote ? t('Ask on WhatsApp') : 'WhatsApp'), el('span', local));
     actions.append(wa);
   }
   if (/^\+60[3-9]\d{7,9}$/.test(d.phone)) {
     const call = contactLink('call', t('Call'), 'tel:' + d.phone, t('Call') + ' ' + d.name + ' · ' + d.phone);
     const local = d.phone.replace('+60','0').replace(/^(0[3-9])(\d{3,4})(\d{4})$/, '$1 $2 $3');
-    call.append(el('strong', t('Call')), el('span', local));
+    call.append(el('strong', t(forQuote ? 'Call for a quote' : 'Call')), el('span', local));
     actions.append(call);
   }
-  if (d.postcode && d.address && d.state) {
+  if (!forQuote && d.postcode && d.address && d.state) {
     const query = encodeURIComponent(mapAddress(d));
     actions.append(contactLink('map-link', 'Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + query, 'Google Maps · ' + d.name));
   }
@@ -223,7 +227,7 @@ function showMap(d, card) {
   if (!matchMedia('(min-width:1100px)').matches) $('map-panel').scrollIntoView({block:'start'});
 }
 
-function dealerCard(d) {
+function dealerCard(d, {forQuote = false} = {}) {
   const card = el('article', null, 'dealer');
   const region = [d.city,d.state].filter(Boolean);
   card.dataset.name = d.name;
@@ -246,7 +250,10 @@ function dealerCard(d) {
     .replace(/\bK\.L\.?$/i, 'Kuala Lumpur')
     .replace(/\bN\.S\.?$/i, 'Negeri Sembilan');
   const lines = [address, !region.length && t('Location details coming soon')].filter(Boolean);
-  card.append(el('address', lines.join(' · ') || t('Contact the store for its address.')), dealerActions(d));
+  card.append(el('address', lines.join(' · ') || t('Contact the store for its address.')), dealerActions(d, forQuote));
+  if (forQuote && !d.mobiles?.length) {
+    card.querySelector('address').append(el('small',t('Call this dealer to ask about fit and price.')));
+  }
   if (card.querySelector('.map-link')) {
     const button = el('button', t('View map'), 'view-map');
     button.setAttribute('aria-label', t('View map') + ' · ' + d.name);
@@ -258,18 +265,26 @@ function dealerCard(d) {
 
 const toggle = $('filter-toggle');
 toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+function matchingDealers(query, selectedState = '', selectedCity = '') {
+  const area = query.replace(/吉隆坡/g,'KL').replace(/八打灵再也|八打靈再也|\bpj\b/gi,'Petaling Jaya');
+  const terms = normalize(area).split(' ').filter(Boolean);
+  if (query.trim() && !terms.length) return [];
+  return dealers.filter(d => {
+    if ((selectedState && d.state !== selectedState) || (selectedCity && d.city !== selectedCity)) return false;
+    const text = normalize([d.name,d.address,d.state,d.city,d.postcode].join(' '));
+    // KL is a city alias. Substring matching also returns Klang and Kluang.
+    return terms.every(term => term === 'kl' ? /\bkl\b/.test(text) : text.includes(term));
+  }).sort(dealerOrder);
+}
 function render() {
   hideMap();
   const area = [city.value,state.value].filter(Boolean).join(', ');
   toggle.textContent = area ? t('Filters') + ' •' : t('Filters');
   toggle.setAttribute('aria-label', [t('Filters'),area].filter(Boolean).join(' · '));
-  const terms = normalize(search.value).split(' ').filter(Boolean);
-  filtered = dealers.filter(d => (!state.value || d.state === state.value) && (!city.value || d.city === city.value)
-    && terms.every(term => normalize([d.name,d.address,d.state,d.city,d.postcode].join(' ')).includes(term)))
-    .sort(dealerOrder);
+  filtered = matchingDealers(search.value, state.value, city.value);
   const pages = Math.max(1, Math.ceil(filtered.length / size));
   page = Math.max(1, Math.min(page, pages));
-  results.replaceChildren(...filtered.slice((page-1)*size, page*size).map(dealerCard));
+  results.replaceChildren(...filtered.slice((page-1)*size, page*size).map(d => dealerCard(d)));
   $('count').textContent=language.value==='en' && filtered.length===1 ? '1 dealer found' : t('{n} dealers found',{n:filtered.length});$('empty').hidden=filtered.length>0;$('previous').disabled=page===1;$('next').disabled=page>=pages;$('page').textContent=filtered.length?t('Page {n} of {total}',{n:page,total:pages}):'';document.querySelector('.pagination').hidden=pages<=1;saveFilters();$('enquiry-context').hidden=!interest;$('enquiry-label').textContent=interest?t('Enquiring about')+' · '+displayInterest(interest):'';}
 search.addEventListener('input',()=>{page=1;render()});state.addEventListener('change',()=>{cities();page=1;render()});city.addEventListener('change',()=>{page=1;render()});$('filters').addEventListener('submit',e=>{e.preventDefault();search.blur();showResults()});function clear(){search.value='';state.value='';cities();page=1;render();} $('filters').addEventListener('reset',e=>{e.preventDefault();clear()});$('clear-empty').onclick=clear;for(const [id,n]of[['previous',-1],['next',1]])$(id).onclick=()=>{page+=n;render();showResults();};$('menu').onclick=()=>{const open=$('menu').getAttribute('aria-expanded')!=='true';$('menu').setAttribute('aria-expanded',String(open));$('nav').classList.toggle('open',open);};document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');}));
 const categories={multimedia:['Smart Multimedia','Explore multimedia options for your dashboard and your daily journey.'],vision:['360° Vision','Explore camera systems and ask your dealer about the view, fitment and installation options for your car.'],safety:['Driving Safety','Explore driving cameras and discuss recording features and installation with your dealer.'],audio:['Car Audio','Explore your in-car audio options, from listening preferences to system compatibility.']};const dialog=$('product-dialog');
@@ -355,7 +370,120 @@ function suggestProducts() {
 $('car-make').addEventListener('input', () => { suggestCars(); suggestProducts(); });
 $('goal').onchange = suggestProducts;
 $('car-product').addEventListener('change', suggestProducts);
+// Both steps stay in one modal so returning to the form preserves the draft.
+const quote = $('quote');
+const quoteArea = $('quote-area');
+const quoteList = $('quote-list');
+let quoteLimit = 3;
+let browsing = false;
+let locationRequest = 0;
+
+function showStep(choosing) {
+  vehicleForm.hidden = $('vehicle-title').hidden = choosing;
+  quote.hidden = !choosing;
+  const heading = choosing ? $('quote-title') : $('vehicle-title');
+  carDialog.setAttribute('aria-labelledby', heading.id);
+  $('step-car').setAttribute('aria-current', choosing ? 'false' : 'step');
+  $('step-dealer').setAttribute('aria-current', choosing ? 'step' : 'false');
+  if (carDialog.open) heading.focus({preventScroll:true});
+  carDialog.scrollTop = 0;
+}
+
+function cancelLookup() {
+  locationRequest++;
+  $('quote-near').disabled = false;
+  $('quote-feedback').textContent = '';
+}
+
+function updateQuotes() {
+  const query = quoteArea.value.trim();
+  const active = Boolean(query || browsing || distances);
+  const matches = active ? matchingDealers(query) : [];
+  // Without a location prefer stores with a prefilled WhatsApp link. Keep phone-only stores available.
+  if (!distances) matches.sort((a,b) => Number(!!b.mobiles?.length) - Number(!!a.mobiles?.length));
+  const status = !active ? '' : !matches.length ? t('No matches. Try a nearby town or a different postcode.')
+    : language.value === 'en' && matches.length === 1 ? '1 dealer found' : t('{n} dealers found',{n:matches.length});
+  $('quote-count').textContent = distances && matches.length ? t('Nearest first') + ' · ' + status : status;
+  $('quote-estimate').hidden = !distances || !matches.length;
+  $('quote-near').hidden = !!distances && !query;
+  $('quote-browse').hidden = !!matches.length;
+  $('quote-more').hidden = matches.length <= quoteLimit;
+  quoteList.replaceChildren(...matches.slice(0, quoteLimit).map(d => dealerCard(d,{forQuote:true})));
+}
+
+function showQuotes() {
+  $('quote-car').textContent = [vehicle.year,vehicle.make,vehicle.model].join(' ');
+  $('quote-product').textContent = interest ? displayInterest(interest) : priorityLabel() || t('Dealer suggestions');
+  $('quote-message').textContent = enquiryMessage({name:t('Dealer')});
+  $('quote-preview').open = false;
+  quoteLimit = 3;
+  updateQuotes();
+  showStep(true);
+}
+
+function focusQuotes() {
+  $('quote-count').focus({preventScroll:true});
+  $('quote-search').scrollIntoView({block:'start',behavior:'instant'});
+}
+function filterQuotes() {
+  cancelLookup();
+  quoteLimit = 3;
+  updateQuotes();
+}
+quoteArea.oninput = filterQuotes;
+$('quote-search').onsubmit = event => {
+  event.preventDefault();
+  browsing = true;
+  filterQuotes();
+  focusQuotes();
+};
+$('quote-browse').onclick = () => {
+  quoteArea.value = '';
+  $('quote-search').requestSubmit();
+};
+$('quote-more').onclick = () => {
+  const firstNew = quoteLimit;
+  quoteLimit += 3;
+  updateQuotes();
+  quoteList.children[firstNew]?.querySelector('a')?.focus();
+};
+$('quote-near').onclick = () => {
+  const request = ++locationRequest;
+  $('quote-near').disabled = true;
+  $('quote-feedback').textContent = t('Finding your location…');
+  function complete(message, sorted) {
+    if (request !== locationRequest || !carDialog.open || quote.hidden) return;
+    $('quote-near').disabled = false;
+    $('quote-feedback').textContent = t(message);
+    if (message) return;
+    if (sorted) {
+      distances = sorted;
+      setArea('');
+      render();
+    }
+    quoteArea.value = '';
+    quoteLimit = 3;
+    updateQuotes();
+    focusQuotes();
+  }
+  if (distances) complete('');
+  else requestDistances(complete);
+};
+$('quote-edit').onclick = () => {
+  cancelLookup();
+  showStep(false);
+};
+carDialog.addEventListener('close', () => {
+  cancelLookup();
+  quoteList.replaceChildren();
+  $('quote-message').textContent = $('quote-car').textContent = '';
+  showStep(false);
+});
+
 function askCar() {
+  showStep(false);
+  browsing = false;
+  quoteArea.value = search.value || city.value || state.value;
   suggestCars();
   suggestProducts();
   carDialog.showModal();
@@ -378,7 +506,7 @@ vehicleForm.addEventListener('submit', e => {
   if (!vehicleForm.reportValidity()) return;
   vehicle = {
     make: $('car-make').value.trim(), model: $('car-model').value.trim(),
-    year: $('car-year').value, notes: $('car-notes').value.trim()
+    year: $('car-year').value, goal: $('goal').value, notes: $('car-notes').value.trim()
   };
   const product = $('car-product').value;
   const memory = $('car-memory').value;
@@ -387,8 +515,7 @@ vehicleForm.addEventListener('submit', e => {
   track('Car Enquiry', variant?.product);
   if (variant) choices.set(variant.product.id, {screen:variant.screen, memory});
   $('vehicle-status').textContent = vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' · ' + t('Choose a dealer and tap WhatsApp.');
-  carDialog.close();
-  showResults();
+  showQuotes();
 });
 vehicleForm.addEventListener('reset', () => {
   vehicle = null;
@@ -799,8 +926,8 @@ function initInsights() {
   script.onerror = () => { window.vaq.length = 0; window.va = () => {}; };
   document.head.append(script);
 
-  results.addEventListener('click', event => {
-    const link = event.target.closest('.dealer-actions a');
+  document.addEventListener('click', event => {
+    const link = event.target.closest('#results .dealer-actions a, #quote-list .dealer-actions a');
     if (!link) return;
     const card = link.closest('.dealer');
     const action = link.matches('.whatsapp') ? 'WhatsApp' : link.matches('.map-link') ? 'Maps' : 'Call';
@@ -888,14 +1015,7 @@ function setArea(message) {
   locate.lastChild.data = t(distances ? 'Hide distances' : 'Use my location');
 }
 
-function locateDealers() {
-  if (locate.disabled) return;
-  locate.disabled = true;
-  setArea('Finding your location…');
-  function finish(message) {
-    locate.disabled = false;
-    setArea(message);
-  }
+function requestDistances(finish) {
   if (!navigator.geolocation) return finish('Location unavailable. Search by town or postcode.');
   navigator.geolocation.getCurrentPosition(({coords}) => {
     // 👑 A coarse network fix can put someone in another town.
@@ -903,15 +1023,25 @@ function locateDealers() {
       return finish('Location too imprecise. Try again or search by town or postcode.');
     }
     // Keep only computed distances in memory. Filters may have changed during the permission prompt.
-    distances = dealerDistances(coords);
-    page = 1;
-    finish('');
-    render();
-    showResults();
+    finish('', dealerDistances(coords));
   }, error => finish(error.code === 1
     ? 'Location is off. Search manually or allow location in your browser and try again.'
     : 'Location unavailable. Try again or search by town or postcode.'),
   {timeout:10000, maximumAge:0, enableHighAccuracy:true});
+}
+function locateDealers() {
+  if (locate.disabled) return;
+  locate.disabled = true;
+  setArea('Finding your location…');
+  requestDistances((message, sorted) => {
+    locate.disabled = false;
+    if (sorted) distances = sorted;
+    setArea(message);
+    if (!sorted) return;
+    page = 1;
+    render();
+    if (!carDialog.open) showResults();
+  });
 }
 locate.onclick = () => {
   if (!distances) return locateDealers();
@@ -920,7 +1050,7 @@ locate.onclick = () => {
   setArea('');
   render();
 };
-// Only the location button may request browser permission.
+// Only explicit location buttons may request browser permission.
 
 // Translation rebuilds the cards and changes line breaks above the viewport.
 // Anchor by position in the unchanged catalogue or dealer order, not by DOM identity.

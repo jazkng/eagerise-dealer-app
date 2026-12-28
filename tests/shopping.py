@@ -7,8 +7,8 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit, parse_qs
 
-def message(p):
-    href=p.locator('.whatsapp').first.get_attribute('href')
+def message(p, scope='#results'):
+    href=p.locator(scope+' .whatsapp').first.get_attribute('href')
     return parse_qs(urlsplit(href).query)['text'][0]
 
 
@@ -143,7 +143,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             for k,v in [('make','Toyota'),('model','Vios'),('year','2020'),('notes','A+B & C')]:
                 p.fill('#car-'+k,v)
             p.click('#vehicle-form [type=submit]')
+            assert p.is_visible('#quote') and not p.is_visible('#vehicle-form')
+            assert 'Toyota Vios' in p.inner_text('#quote-car')
+            assert 'APEX 7870' in p.inner_text('#quote-product')
+            assert p.evaluate("document.activeElement.id === 'quote-title'")
+            p.fill('#quote-area','AZ AUDIO')
+            assert p.locator('#quote-list .dealer').count()==1
+            assert 'AZ AUDIO' in message(p,'#quote-list')
+            assert p.eval_on_selector('#vehicle-enquiry','e=>e.scrollWidth<=e.clientWidth')
+            draft=message(p,'#quote-list')
+            p.click('#close-car')
             p.fill('#search','AZ AUDIO')
+            assert message(p)==draft
             msg=message(p)
             assert all(s in msg for s in ['A+B & C','Toyota Vios','www.excedio.com.my','APEX 7870 · 12.3″ · 8GB RAM + 256GB',{'en':'I’m interested','zh':'我想咨询','ms':'Saya berminat'}[lang]]), msg
             assert 'Toyota' not in p.url and 'Vios' not in p.url
@@ -270,6 +281,34 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     p.click('#suggestions button')
     assert p.input_value('#car-product') == 'VISION T9'
     p.click('#vehicle-form [type=submit]')
+    assert p.is_visible('#quote') and p.evaluate('geoCalls') == 0
+    assert p.locator('#quote-list .dealer').count()==0
+    p.click('#quote-preview summary')
+    assert 'Myvi' in p.inner_text('#quote-message') and 'VISION T9' in p.inner_text('#quote-message')
+    assert 'Built-in 4G' in p.inner_text('#quote-message')
+    p.click('#quote-preview summary')
+    p.click('#quote-near')
+    assert p.evaluate('geoCalls') == 1 and 'Location is off' in p.inner_text('#quote-feedback')
+    p.fill('#quote-area','no such store')
+    assert 'No matches' in p.inner_text('#quote-count')
+    p.click('#quote-browse')
+    assert p.locator('#quote-list .dealer').count() == 3
+    p.click('#quote-more')
+    assert p.locator('#quote-list .dealer').count() == 6
+    p.fill('#quote-area','Lucky Car')
+    assert p.locator('#quote-list .call').count() == 1 and not p.locator('#quote-list .whatsapp').count()
+    p.fill('#quote-area','Kuala Lumpur')
+    assert p.evaluate("matchingDealers('KL').every(d=>d.state==='Kuala Lumpur')")
+    assert p.evaluate("matchingDealers('PJ').length > 0")
+    p.click('#quote-edit')
+    assert p.input_value('#car-model')=='Myvi' and p.input_value('#car-product')=='VISION T9'
+    p.fill('#car-year','2023')
+    p.click('#vehicle-form [type=submit]')
+    assert p.input_value('#quote-area')=='Kuala Lumpur'
+    assert '2023 Perodua Myvi' in message(p,'#quote-list')
+    assert 'Kuala' not in p.url and 'Myvi' not in p.url
+    p.keyboard.press('Escape')
+    assert not p.is_visible('#vehicle-enquiry')
     p.click('#preview')
     assert 'Myvi' in p.inner_text('#draft-message') and 'VISION T9' in p.inner_text('#draft-message')
     assert 'Myvi' not in p.url
@@ -283,7 +322,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     p.click('#close-map')
     assert not p.locator('#map-frame iframe').count()
     p.click('#locate')
-    assert p.evaluate('geoCalls') == 1 and 'Location is off' in p.inner_text('#area-status')
+    assert p.evaluate('geoCalls') == 2 and 'Location is off' in p.inner_text('#area-status')
+    p.evaluate('() => { navigator.geolocation.getCurrentPosition = ok => ok({coords:{latitude:3.132,longitude:101.75,accuracy:10}}); }')
+    p.click('#ask-car')
+    p.click('#vehicle-form [type=submit]')
+    p.click('#quote-near')
+    assert p.locator('#quote-list h3').first.inner_text() == 'BKK 118 Trading'
+    assert p.locator('#quote-list .dealer').first.locator('.whatsapp').count() == 2
+    assert '101.75' not in message(p,'#quote-list') and '101.75' not in p.url
+    p.click('#close-car')
     assert p.input_value('#state') == 'Johor'
     for slug in p.evaluate('lineup.map(item=>item.id)'):
         response = p.goto(base + slug + '.html')
