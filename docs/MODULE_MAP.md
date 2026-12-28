@@ -5,7 +5,7 @@
 | 品牌首页与介绍 | `#home`, `#about` | `index.html`, `style.css`, `app.js`（轮播与场景切换）, `assets/logo.png`, `assets/hero/*.webp` | 静态内容，只读；首页大图为 APEX / ELITE / 360° 手动轮播，支持左右滑动。首页与品牌区均为车内示意图；品牌区可切换音响、屏幕、环视并直达对应分类，重置尺寸。全站字体位于 `assets/fonts/` |
 | 产品（分类筛选 + 型号阵容） | `#products` | `products.js`, `app.js`, `assets/catalogue/*.webp`（列表及对比示意图）, `assets/products/*.webp`（详情原厂海报） | 电脑与手机共用五个分类图标；电脑尺寸并排，标题旁可对比；手机尺寸另起一行，底栏进入对比。分类及屏幕尺寸筛选 7 款型号及 2 个品牌系列（Excedio 多媒体与 Clif Designs 音响）；无型号的分类显示「Coming soon」并可直接问经销商；型号、屏幕尺寸、RAM 与存储组合或分类带入 WhatsApp 询价 |
 | 产品对比及配置 | #comparison、#product-dialog | products.js、app.js | 两款并排查看，可隐藏相同项；电脑左右分栏，海报可放大；仅按提供的尺寸和内存组合选配，具体适配由门店确认 |
-| 三语和底部导航 | #language、#dock | assets/languages.js、index.html、app.js、style.css | 电脑、平板和手机页头共用地球图标和语言简称，原生选择英文、简体中文、马来文；只将语言偏好保存到 localStorage |
+| 三语和底部导航 | #language、#dock | assets/languages.js、index.html、app.js、style.css | 电脑、平板和手机页头共用地球图标和语言简称，原生选择英文、简体中文、马来文；只将语言偏好保存到 localStorage。切换语言时保留阅读位置，英文和数字用 Manrope，中文用本地 Noto Sans SC 字体子集（更新方式见 README） |
 | 经销商查询 | `#dealers` | `app.js`, `dealers.js` | 122 条门店记录；手选条件及分页存在 URL。仅在用户点击定位并授权后在设备端按直线距离排序再分页。优先用门店坐标，缺失时标明邮区或城镇估算（107 家），位置未知排末尾（15 家）。顾客位置与距离不写入 URL、持久存储或分析事件 |
 | 车型询价 | `#vehicle-form` | `index.html`, `app.js` | 首页、安装说明或门店区打开弹窗，按品牌提示常见车型，按需求推荐候选系列，供应商列出的三个品牌可查看 12.3″ 设计，不能按年份保证适配；临时浏览器状态；生成标明 www.excedio.com.my 的 WhatsApp 文案，可预览，不自动发送 |
 | 门店联络与地图 | 门店列表 | `app.js`、`style.css` | 店名及地址同列，号码及地图并排，打开电话、WhatsApp 或 Google Maps 门牌地址搜索链接（含邮编及州，不拼接店名）。点查看地图后才载入 Google Maps 地址搜索，支持 Waze，不传顾客位置 |

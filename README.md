@@ -43,3 +43,13 @@ After building, run `python3 tests/shopping.py` with Python Playwright and Chrom
 ### Product links and recommendations
 
 Serve the built dist directory to test individual product URLs. Each static page opens the shared configurator, including the original supplier posters. The new fitting scene is an AI illustration. Selecting an upgrade priority suggests catalogue products. The 12.3-inch designs are shown only for the makes listed in the supplier specifications. These suggestions do not establish compatibility for a particular year or trim. Dealers confirm fit, installed price and warranty terms.
+
+### Multilingual type
+
+Manrope covers Latin lettering and numbers. The Chinese UI uses a local variable subset of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) under the SIL Open Font License in assets/fonts/noto-sans-sc-license.txt. The subset contains the Han text and Chinese punctuation from assets/languages.js. Other input falls back to the device fonts. When adding Chinese characters, regenerate the subset with FontTools and Brotli using the upstream NotoSansSC[wght].ttf, then rebuild dist.
+
+```sh
+python3 -c 'from pathlib import Path; import re; print("".join(sorted(set(re.findall(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]", Path("assets/languages.js").read_text())))), end="")' > /tmp/excedio-glyphs.txt
+pyftsubset 'NotoSansSC[wght].ttf' --text-file=/tmp/excedio-glyphs.txt --flavor=woff2 --output-file=assets/fonts/noto-sans-sc-ui.woff2 --no-hinting --name-IDs=0,1,2,3,4,5,6,13,14
+npm run build
+```

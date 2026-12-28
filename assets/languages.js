@@ -56,7 +56,7 @@ const translations = {
   "Smart": ["智能","Teknologi"],
   "Technology": ["科技","Pintar"],
   "in": ["一路","di"],
-  "Motion.": ["随行。","Jalan Raya."],
+  "Motion.": ["随行","Jalan Raya."],
   "In-car multimedia, sound and vision.": ["车载多媒体、音响与影像。","Multimedia, audio dan visual dalam kereta."],
   "Designed for the way you drive.": ["让每一程更合你心意。","Direka mengikut gaya pemanduan anda."],
   "Explore Products": ["浏览产品","Lihat Produk"],
