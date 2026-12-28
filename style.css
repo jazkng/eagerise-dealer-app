@@ -164,7 +164,6 @@ h2{letter-spacing:-.05em}
 #area-status,#vehicle-status:not(:empty){font-size:14px;line-height:1.5;color:#405044;margin:8px 0 18px}
 #vehicle-enquiry{padding:24px;background:white;max-width:620px;max-height:90dvh;overscroll-behavior:contain;border-radius:20px}
 .vehicle-head{justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px}
-.vehicle-head h2{font-size:clamp(22px,5vw,30px);outline:none}
 #close-car{width:44px;height:44px;flex:none;border:0;background:#f1f3ef;border-radius:50%;font-size:26px}
 #vehicle-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;align-items:start}
 #vehicle-form>div{min-width:0}
@@ -604,4 +603,53 @@ button.model-card .card-sizes{margin-top:auto}
  #filters .search-field label{font-size:12px}
  #filters input{padding-inline:8px}
  .controls .track{width:18px}
+}
+
+/* The car form and dealer picker share the same focus trap and scroll surface. */
+#vehicle-enquiry{padding-top:0;scroll-padding-top:64px;margin-block:5dvh auto}
+#vehicle-form[hidden]{display:none}
+.vehicle-head{position:sticky;top:0;background:white;z-index:2;margin:0 0 14px;padding:8px 0;border-bottom:1px solid #e5eae7}
+.quote-steps{display:flex;align-items:center;gap:10px;color:#59665f;font-size:13px;font-weight:600}
+.quote-steps [aria-current=step]{color:#08653d;position:relative}
+.quote-steps [aria-current=step]::after{content:"";position:absolute;height:3px;inset:auto 0 -9px;background:#8fc927;border-radius:4px}
+#vehicle-title,#quote-title{font-size:clamp(22px,5vw,30px);line-height:1.22;letter-spacing:-.025em;outline:none;margin-bottom:14px}
+#vehicle-title:lang(zh-Hans),#quote-title:lang(zh-Hans){letter-spacing:0}
+#vehicle-form .vehicle-controls .button{min-height:48px;padding:12px 18px;font-size:14px}
+.quote-summary{background:#f1f6ed;border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 12px;padding:14px 16px 0;overflow-wrap:anywhere}
+#quote-car{font-size:17px;color:#142518}
+#quote-product{margin:3px 0 0;font-size:14px;line-height:1.45}
+#quote-edit,#quote-browse,#quote-more,.quote-summary summary{font-size:14px;color:#075f46;font-weight:650;min-height:44px;background:none;border:0;cursor:pointer}
+#quote-edit{min-width:44px;text-decoration:underline;text-underline-offset:3px;padding:0}
+.quote-summary details{grid-column:1/-1}
+.quote-summary summary{line-height:44px}
+#quote-message{white-space:pre-line;margin:0;padding:12px 0 16px;border-top:1px solid #cfdec6;line-height:1.5;color:#253d35}
+.quote-help,#quote-feedback,#quote-estimate{font-size:15px;color:#384b43;line-height:1.5;margin:14px 0}
+#quote-near:not([hidden]){display:flex;gap:9px;width:100%;padding:12px;justify-content:center;font-size:15px}
+#quote-near[hidden],#quote-count:empty,#quote-feedback:empty{display:none}
+#quote-near:disabled{opacity:.6;cursor:wait}
+#quote-search{display:block;scroll-margin-top:8px;margin:16px 0 0;padding:0;background:none}
+#quote-search label{font-size:14px;font-weight:600;line-height:1.4;color:#24352f}
+#quote-search>div{display:flex;align-items:center;border:1px solid #c4d1ca;border-radius:12px;background:white}
+#quote-search>div:focus-within{outline:2px solid #087951}
+#quote-area{font-size:16px;border:0;border-radius:12px;min-width:0;outline:none;padding:10px 0 10px 12px}
+#quote-search button{display:grid;place-items:center;border:none;height:44px;width:44px;flex:none;background:#182620;color:white;border-radius:10px;margin:2px}
+#quote-count{font-weight:650;line-height:1.5;color:#21392d;margin:16px 0 0}
+#quote-estimate{font-size:13px;margin:4px 0}
+#quote-browse,#quote-more{width:100%;margin-top:10px}
+#quote-browse{text-decoration:underline;text-underline-offset:3px}
+#quote-more{background:#eff3ef;border-radius:10px}
+#quote-list .dealer{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name distance" "address address" "actions actions";margin:0;padding:14px 0;gap:5px 10px}
+#quote-list .dealer-actions{margin-top:5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+#quote-list .dealer-actions a{display:flex;align-items:center;justify-content:center;flex-direction:row;flex-wrap:wrap;gap:2px 8px;white-space:normal;padding:9px;min-height:48px;max-width:none}
+#quote-list .dealer-actions strong{font-size:14px}
+#quote-list .dealer-actions svg{display:block}
+#quote-list address small{display:block;margin-top:5px;font-size:13px}
+@media(max-width:520px){
+ #vehicle-enquiry{margin-top:calc(12px + env(safe-area-inset-top));width:calc(100% - 20px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .vehicle-head{gap:6px}
+ .quote-steps{gap:6px;font-size:12px}
+ #quote-list .dealer-actions a{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;padding:7px}
+ #quote-list .dealer h3{font-size:16px}
+ #quote-list .no-distance{font-size:12px;max-width:82px;white-space:normal}
+ .quote-summary{padding:12px 12px 0}
 }

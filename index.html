@@ -77,7 +77,9 @@
 <span class="visually-hidden" id="locate-help">Sort by approximate distance on this device.</span>
 <p id="area-status" role="status"></p>
 <dialog id="vehicle-enquiry" aria-labelledby="vehicle-title">
-<div class="vehicle-head"><h2 id="vehicle-title" tabindex="-1" autofocus>Ask about my car</h2><button id="close-car" aria-label="Close car details">×</button></div>
+<div class="vehicle-head">
+  <div class="quote-steps"><span id="step-car">1 · Car details</span><span aria-hidden="true">→</span><span id="step-dealer">2 · Choose a dealer</span></div><button id="close-car" aria-label="Close car details">×</button></div>
+<h2 id="vehicle-title" tabindex="-1" autofocus>Ask about my car</h2>
 <form id="vehicle-form"><p class="vehicle-intro">Add your car details once, then choose a dealer. You can review the message in WhatsApp before sending.</p><div><label for="car-make">Car make *</label><input id="car-make" required maxlength="50" placeholder="e.g. Perodua" list="car-makes"><datalist id="car-makes"><option value="Perodua"><option value="Proton"><option value="Toyota"><option value="Honda"><option value="Nissan"><option value="Mazda"><option value="BMW"><option value="Audi"><option value="Mercedes-Benz"></datalist></div><div><label for="car-model">Model / variant *</label><input id="car-model" list="car-models" required maxlength="80" placeholder="e.g. Myvi 1.5 AV"></div><div><label for="car-year">Model year *</label><input id="car-year" type="number" required min="1900" step="1" placeholder="e.g. 2022"></div><datalist id="car-models"></datalist>
 <div><label for="goal">Upgrade priority</label><select id="goal">
 <option value="">Help me choose</option><option value="daily">Everyday navigation</option>
@@ -86,7 +88,35 @@
 </select></div>
 <div class="vehicle-wide" id="suggestions" hidden><p id="suggestion-note"></p><div></div></div>
 <div class="vehicle-wide"><label for="car-product">Interested in</label><select id="car-product"><option value="">Not sure — please advise</option><option value="Smart Multimedia">Smart Multimedia</option><option value="360° Vision">360° Vision</option><option value="Driving Safety">Driving Safety</option><option value="Car Audio">Car Audio</option><optgroup label="Models and ranges" id="model-options"></optgroup></select></div>
-<div id="car-config" class="vehicle-wide" hidden><label for="car-memory">RAM + Storage</label><select id="car-memory"></select></div><div class="vehicle-wide"><label for="car-notes">Anything else? (optional)</label><textarea id="car-notes" maxlength="400" rows="2" placeholder="e.g. Keep my steering-wheel controls"></textarea></div><div class="vehicle-wide vehicle-controls"><button class="button lime" type="submit">Use details &amp; choose a dealer</button><button type="reset" class="reset">Clear car details</button></div><p class="vehicle-wide vehicle-intro">Your car details stay on this page until you open WhatsApp. Fitment is confirmed by the dealer.</p></form></dialog><form id="filters" role="search"><div class="search-field"><label for="search">Dealer name, area or postcode</label><input id="search" type="search" enterkeyhint="search" placeholder="Area or postcode" autocomplete="off"></div><button type="button" id="filter-toggle" aria-expanded="false" aria-controls="by-state by-city">Filters</button>
+<div id="car-config" class="vehicle-wide" hidden><label for="car-memory">RAM + Storage</label><select id="car-memory"></select></div><div class="vehicle-wide"><label for="car-notes">Anything else? (optional)</label><textarea id="car-notes" maxlength="400" rows="2" placeholder="e.g. Keep my steering-wheel controls"></textarea></div><div class="vehicle-wide vehicle-controls"><button class="button lime" type="submit">Next: choose a dealer →</button><button type="reset" class="reset">Clear car details</button></div><p class="vehicle-wide vehicle-intro">Your car details stay on this page until you open WhatsApp. Fitment is confirmed by the dealer.</p></form>
+<section id="quote" hidden aria-labelledby="quote-title">
+  <h2 id="quote-title" tabindex="-1">Who should we ask?</h2>
+  <div class="quote-summary">
+    <div><strong id="quote-car"></strong><p id="quote-product"></p></div>
+    <button type="button" id="quote-edit">Edit</button>
+    <details id="quote-preview">
+      <summary>Preview enquiry</summary>
+      <p id="quote-message"></p>
+    </details>
+  </div>
+  <p class="quote-help">Your draft is ready. Choose a dealer, then review and send it in WhatsApp.</p>
+  <button id="quote-near" class="button lime" type="button">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4M12 20v4M0 12h4M20 12h4"/></svg>
+    <span>Find dealers near me</span>
+  </button>
+  <p id="quote-feedback" role="status"></p>
+  <form id="quote-search" role="search">
+    <label for="quote-area">Or enter a town, postcode or dealer name</label>
+    <div><input type="search" id="quote-area" placeholder="e.g. PJ or 47300" enterkeyhint="search" autocomplete="off">
+    <button aria-label="Search dealers" type="submit"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></div>
+  </form>
+  <p id="quote-count" tabindex="-1" role="status"></p>
+  <p id="quote-estimate" hidden>Straight-line estimates to postcode or town centres. Driving distances vary.</p>
+  <div id="quote-list"></div>
+  <button id="quote-browse" type="button">Browse all dealers</button>
+  <button id="quote-more" type="button" hidden>Show more dealers</button>
+</section>
+</dialog><form id="filters" role="search"><div class="search-field"><label for="search">Dealer name, area or postcode</label><input id="search" type="search" enterkeyhint="search" placeholder="Area or postcode" autocomplete="off"></div><button type="button" id="filter-toggle" aria-expanded="false" aria-controls="by-state by-city">Filters</button>
 <div id="by-state"><label for="state">State / territory</label><select id="state"><option value="">All states</option></select></div><div id="by-city"><label for="city">City / town</label><select id="city"><option value="">All cities</option></select></div></form><div id="enquiry-context" class="enquiry-context" hidden><span id="enquiry-label"></span><button id="clear-interest" aria-label="Clear product enquiry">Clear ×</button></div><div class="results-bar"><p id="count" tabindex="-1" role="status" aria-live="polite"></p><button class="text-link" id="preview" aria-haspopup="dialog">Preview enquiry</button><button type="reset" form="filters" class="reset">Clear filters</button></div><p id="distance-note" hidden><strong>Nearest first</strong> <span>Straight-line estimates to postcode or town centres. Driving distances vary.</span></p><div class="directory"><div id="results" class="dealer-grid"></div>
 <aside id="map-panel" hidden>
   <div class="panel-head"><h3 id="map-name"></h3><button id="close-map" aria-label="Close map">×</button></div>
