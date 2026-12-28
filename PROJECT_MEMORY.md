@@ -40,6 +40,7 @@ Retain the old ID, the replacement ID and the reason/date when a material decisi
 Ask about my car opens a dialog. Only applied vehicle details go into the website-attributed WhatsApp draft. With browser permission, rank matching dealers by straight-line distance on device before pagination. Manual filters stay in place. Only distances are kept in page memory, never customer coordinates. Hide distances restores the default order. No geocoding service.
 
 - DEALERS-20261224-001 (2026-12-24): the 25 km town filter is superseded. No verified store pins in dealers.js yet. Of 139 entries, 66 use a postcode estimate, 53 use an existing town centre, and 20 have no usable area and sort last. For precise distances, add verified numeric lat/lng pairs on the individual records. Never use estimates for navigation.
+- DEALERS-20261228-001 (2026-12-28, user-confirmed): the owner asked to remove 17 dealers. 122 remain, 104 with 113 WhatsApp links; 107 have a distance position and 15 do not. LY Layang Accessories Audio & Aircond (M), Seremban, was kept. www.excedio.com.my served the same 139 records as dealers.js before this change.
 - app.js postcodeCentres uses a filtered subset of [GeoNames Malaysian postcode data](https://github.com/symerio/postal-codes-data/blob/3a94317a6192e7e576c078538dfe665048d42edf/data/geonames/MY.txt) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Retain attribution. Excluded suspect points such as 47100 listed as Sungai Buloh instead of Puchong. Test with python tests/shopping.py after building.
 
 ## Mobile dealer directory
