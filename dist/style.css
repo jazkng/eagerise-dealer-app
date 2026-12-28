@@ -395,17 +395,17 @@ h2{letter-spacing:-.05em}
 #size-filter .chip{justify-content:center;padding:0 2px;border:none;background:transparent;font-size:13px;font-weight:500;color:#42514d;white-space:nowrap}
 #size-filter .chip[aria-pressed=true]{background:white;color:#101914;font-weight:700;box-shadow:0 1px 4px #15201c1c}
 .lineup .chip:focus-visible{outline-offset:0;outline-width:2px}
-button.model-card{position:relative;transition:box-shadow .2s,transform .2s}
-button.model-card .model-series{line-height:1.22;padding-right:26px;overflow-wrap:anywhere}
-button.model-card .model-series:after{content:"";position:absolute;right:20px;width:13px;height:13px;margin-top:5px;background:linear-gradient(135deg,transparent 45%,currentColor 46% 55%,transparent 56%);border-top:2px solid;border-right:2px solid}
-button.model-card .model-code{overflow-wrap:anywhere}
+a.model-card{position:relative;transition:box-shadow .2s,transform .2s}
+a.model-card .model-series{line-height:1.22;padding-right:26px;overflow-wrap:anywhere}
+a.model-card .model-series:after{content:"";position:absolute;right:20px;width:13px;height:13px;margin-top:5px;background:linear-gradient(135deg,transparent 45%,currentColor 46% 55%,transparent 56%);border-top:2px solid;border-right:2px solid}
+a.model-card .model-code{overflow-wrap:anywhere}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .model-photo img{transition:transform .35s ease}
- button.model-card:hover img{transform:scale(1.045)}
+ a.model-card:hover img{transform:scale(1.045)}
 }
 @media(min-width:851px){
  .products{padding-top:54px}
- button.model-card .model-code,button.model-card .model-series,button.model-card .card-sizes{padding-left:5px}
+ a.model-card .model-code,a.model-card .model-series,a.model-card .card-sizes{padding-left:5px}
  .products .section-heading{display:flex;align-items:center;margin-bottom:20px}
  .lineup{display:grid;grid-template-columns:minmax(0,1fr) minmax(338px,38%);align-items:center;gap:24px}
  .lineup-grid,.lineup .caption{grid-column:1/-1}
@@ -416,20 +416,20 @@ button.model-card .model-code{overflow-wrap:anywhere}
  .screen-filter{margin:0}
  #size-filter{max-width:460px;margin-left:auto}
  #size-filter .chip{font-size:14px}
- button.model-card{display:flex;flex-direction:column;align-items:stretch}
- button.model-card .model-series{font-size:22px}
- button.model-card .model-code{font-size:14px;font-weight:400;color:#52635e;margin:4px 0 6px}
- button.model-card .card-sizes{margin-bottom:0}
+ a.model-card{display:flex;flex-direction:column;align-items:stretch}
+ a.model-card .model-series{font-size:22px}
+ a.model-card .model-code{font-size:14px;font-weight:400;color:#52635e;margin:4px 0 6px}
+ a.model-card .card-sizes{margin-bottom:0}
 }
 @media(max-width:850px){
  /* Compare is already available in the bottom dock. */
  #compare-open{display:none}
  .lineup-grid{gap:10px}
- button.model-card{display:flex;flex-direction:column;align-items:stretch;padding-bottom:12px}
- button.model-card .model-photo{margin-bottom:10px}
- button.model-card .model-series:after{width:10px;height:10px;right:12px}
- button.model-card .model-series{font-size:17px;letter-spacing:normal;line-height:1.22;margin:0 2px 3px}
- button.model-card .model-code{font-size:13px;line-height:1.4;font-weight:400;color:#4e605a;margin:0 2px}
+ a.model-card{display:flex;flex-direction:column;align-items:stretch;padding-bottom:12px}
+ a.model-card .model-photo{margin-bottom:10px}
+ a.model-card .model-series:after{width:10px;height:10px;right:12px}
+ a.model-card .model-series{font-size:17px;letter-spacing:normal;line-height:1.22;margin:0 2px 3px}
+ a.model-card .model-code{font-size:13px;line-height:1.4;font-weight:400;color:#4e605a;margin:0 2px}
  .card-sizes{gap:3px;margin:8px 0 0}
  .card-sizes span{padding:4px;font-size:12px;font-weight:600}
 }
@@ -498,7 +498,7 @@ footer{display:grid;grid-template-columns:1fr auto auto;gap:26px 40px;background
 .slide figcaption a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-underline-offset:5px}
 .slide figcaption a:hover{text-decoration:underline}
 .selling-point{margin:8px 5px 12px;min-height:2lh;line-height:1.5;font-size:14px;color:#284139;text-wrap:pretty}
-button.model-card .card-sizes{margin-top:auto}
+a.model-card .card-sizes{margin-top:auto}
 .configuration,.product-media{min-width:0}
 #zoom{position:relative;display:block;cursor:zoom-in}
 #zoom img{display:block;aspect-ratio:1;width:100%;object-fit:contain;background:#090e0b}
@@ -698,5 +698,5 @@ button.model-card .card-sizes{margin-top:auto}
  }
 }
 @media(prefers-reduced-motion:reduce){
- button.model-card,.dealer-actions a,.dealer-tools button,.pagination button{transition:none;transform:none}
+ a.model-card,.dealer-actions a,.dealer-tools button,.pagination button{transition:none;transform:none}
 }

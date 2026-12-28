@@ -10,7 +10,7 @@ npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
-Node.js 22 or newer is required for the build. No dependency installation is needed. Publish the contents of `dist/` to a static host; the application uses relative asset paths and hash navigation.
+Node.js 22 or newer is required for the build. No dependency installation is needed. Publish the contents of `dist/` to a static host; serve the build at the domain root for shared assets and language paths.
 
 ## ChatGPT Sites
 
@@ -24,18 +24,22 @@ The existing client preview is https://excedio-preview.jazkng2012.chatgpt.site.
 
 ## Other static hosts
 
-Serve `dist/`. For GitHub Pages, select a supported deployment mechanism separately; relative assets work under the repository path. No Pages publication has been configured by this import.
+Serve `dist/` at the domain root. The build targets www.excedio.com.my. Keep staging hosts out of search results using the host's preview controls.
 
-## Preserved preview limits
+## Search indexing
 
-Keep `noindex,nofollow`. Category pictures are conceptual AI illustrations. Dealer locations, authorization status, phone/WhatsApp availability and current product models remain subject to verification as described in README.md. This source migration does not certify them or alter contact behavior.
+The owner confirmed both public lists and approved indexing. The English pages retain their original paths. Chinese and Malay use /zh/ and /ms/. Keep the trailing slash on language homepages and the .html extension on catalogue pages. The build generates self-canonical URLs, reciprocal hreflang links, a default English alternative and structured data. Individual models have Product markup. The two range pages use CollectionPage. Only publish real offer or review data when provided.
+
+Run `python3 tests/seo.py` after building. After deploying, check that https://www.excedio.com.my/robots.txt points to https://www.excedio.com.my/sitemap.xml and every listed page returns HTTP 200 without a noindex header. Avoid listing query strings and section fragments.
+
+An authorized owner can verify the domain in Google Search Console and submit https://www.excedio.com.my/sitemap.xml under Sitemaps. Check URL Inspection for one home and one product per language. Record actual index coverage separately. Deployment alone cannot confirm indexing or rich results.
 
 ## Private traffic reports
 In the Vercel project serving the customer domain, enable Web Analytics and verify the plan supports custom events before relying on dealer counts. Redeploy after enabling if prompted. In Analytics, filter by production hostname and date. Visitors are estimates, page views count loads, and Events → Dealer Click groups clicks by dealer, region and action (WhatsApp, Call, Maps). Repeat clicks count. This does not verify sales. No historical backfill. Privacy signals and blockers can reduce totals. Test once on the live domain and confirm both view and event in the signed-in dashboard.
 
 ## Catalogue and enquiry checks
 
-Deploy the entire generated dist directory. The build also writes one static HTML entry per product ID with canonical URLs and sharing metadata for www.excedio.com.my. Test a direct visit to /apex-7870.html and follow the installed-price button to the directory. Retain noindex,nofollow until publication of verified business details and search indexing have been approved.
+Deploy the entire generated dist directory. The build also writes one static HTML entry per language and product ID with canonical URLs and sharing metadata for www.excedio.com.my. Test a direct visit to /apex-7870.html and follow the installed-price button to the directory.
 
 Location is requested only on a button click. The embedded Google Maps address search loads only when a visitor opens a map. Confirm addresses with the store. Google Maps and Waze links are available separately if the embedded view is blocked.
 

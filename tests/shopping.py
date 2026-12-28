@@ -38,7 +38,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         assert not p.is_visible('#menu')
         assert p.is_visible('#language')
         assert p.is_visible('footer a[href="#about"]')
-        assert p.locator('#lineup-grid img[src^="assets/catalogue/"]').count()==9
+        assert p.locator('#lineup-grid img[src^="/assets/catalogue/"]').count()==9
         for i in [2,3,1]:
             p.locator('#hero-slides button').last.click()
             assert p.inner_text('#hero-slides output')==f'{i:02d}'
@@ -58,7 +58,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             assert p.locator('.cabin-view img:visible').count()==1
             assert p.locator('.cabin-view img').nth(i).is_visible()
             p.locator('.cabin-copy a:visible').click()
-            assert p.locator('button.model-card').count()==count
+            assert p.locator('a.model-card').count()==count
         p.locator('#category-filter button').first.click()
         for opened in [1,0]:
             p.locator('#support summary').first.click()
@@ -109,14 +109,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             for i, count in [(1,6),(2,2),(3,0),(4,1),(0,9)]:
                 categories.nth(i).click()
                 assert categories.nth(i).get_attribute('aria-pressed')=='true'
-                assert p.locator('button.model-card').count()==count
+                assert p.locator('a.model-card').count()==count
                 assert p.is_visible('.model-card.soon')==(count==0)
             categories.nth(4).click()
             sizes.nth(3).click()
             assert categories.first.get_attribute('aria-pressed')=='true'
             assert p.locator('.card-sizes .matched').all_inner_texts()==['12.3″']*4
             sizes.first.click()
-            assert p.locator('button.model-card').count()==9
+            assert p.locator('a.model-card').count()==9
             p.click('#dock-compare' if w<851 else '#compare-open')
             assert p.is_visible('#comparison')
             p.select_option('#compare-a','apex-7870')
@@ -125,7 +125,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             assert 'WIDE T133' in p.inner_text('#comparison-table')
             assert p.eval_on_selector('.compare-scroll','e=>e.clientWidth>=e.scrollWidth')
             p.click('#choose-a')
-            assert p.get_attribute('#product-image','src').startswith('assets/products/')
+            assert p.get_attribute('#product-image','src').startswith('/assets/products/')
             p.click('#sizes button:nth-child(1)')
             p.click('#memory button:nth-child(2)')
             p.click('#sizes button:nth-child(3)')
@@ -177,7 +177,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
             p.click('#compare-model')
             assert p.input_value('#compare-a')=='clif-audio'
             p.click('#choose-a')
-            assert p.get_attribute('#product-image','src').startswith('assets/products/')
+            assert p.get_attribute('#product-image','src').startswith('/assets/products/')
             p.click('#product-dealer')
             assert 'Clif Designs' in message(p) and 'GB RAM' not in message(p)
             p.click('#clear-interest')
@@ -404,4 +404,31 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
     assert not errors, errors
     p.close()
     print('Vehicle chooser, manual entry, language transitions and fallback OK',flush=True)
+
+    # Direct language links override a previously saved choice, including product links shared by a dealer.
+    p=b.new_page(viewport={'width':390,'height':800}, reduced_motion='reduce')
+    p.set_default_timeout(5500)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    for prefix,code in [('/zh/','zh'),('/ms/','ms'),('/','en')]:
+        p.goto(base.rstrip('/') + prefix + 'apex-7870.html')
+        assert p.input_value('#language') == code
+        assert p.inner_text('#product-name') == 'APEX 7870'
+        assert p.get_attribute('#permalink','href') == prefix + 'apex-7870.html'
+        assert p.eval_on_selector('#product-image','img => img.naturalWidth > 0')
+        p.click('#product-dealer')
+        p.wait_for_url('**#dealers')
+        assert urlsplit(p.url).path == prefix and 'APEX' in message(p)
+        assert p.get_attribute('link[rel=canonical]','href') == 'https://www.excedio.com.my' + prefix
+        for chosen,path in [('ms','/ms/'),('zh','/zh/'),('en','/')]:
+            p.select_option('#language',chosen)
+            assert urlsplit(p.url).path == path and 'APEX' in message(p)
+            assert p.locator('#lineup-grid a').first.get_attribute('href') == path + 'apex-7870.html'
+            assert p.get_attribute('meta[property="og:url"]','content') == 'https://www.excedio.com.my' + path
+            assert p.evaluate("""JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'][2].name === document.title""")
+        assert p.inner_text('#dealers h2') == 'Find a dealer in Malaysia'
+        assert p.get_attribute('#language','aria-label') == 'Language'
+    assert not errors, errors
+    p.close()
+    print('Localized product links, dealer handoff, retranslation and canonical URL updates OK',flush=True)
     server.shutdown()

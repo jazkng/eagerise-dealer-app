@@ -1,5 +1,13 @@
 // English source text → Simplified Chinese and Bahasa Melayu.
 const translations = {
+  "Find a dealer in Malaysia": ["马来西亚经销商", "Cari pengedar di Malaysia"],
+  "Compare Android players, 360° cameras and car audio. Ask a Malaysian dealer about stock and installation.": ["比较安卓车机、360° 全景影像和汽车音响，向马来西亚门店查询库存和安装价格。", "Bandingkan pemain Android, kamera 360° dan audio kereta. Semak stok dan kos pemasangan dengan pengedar di Malaysia."],
+  "Upgrading a Perodua Myvi or Proton X50? Share the model year and a dashboard photo so the dealer can check the trim, wiring and steering controls.": ["想为 Perodua Myvi 或 Proton X50 升级车机？请提供年份和中控台照片，让门店核对面框、接线和方向盘按键。", "Ingin menaik taraf Perodua Myvi atau Proton X50? Kongsi tahun model dan foto papan pemuka supaya pengedar boleh menyemak bingkai, pendawaian dan kawalan stereng."],
+  "Android Car Players & 360° Cameras | Excedio Malaysia": ["安卓车机、360° 全景影像与汽车音响 | Excedio 马来西亚", "Pemain Android Kereta & Kamera 360° | Excedio Malaysia"],
+  "Android Car Player": ["安卓车机", "Pemain Android Kereta"],
+  "Ask a dealer in Malaysia about fitment and installation.": ["向马来西亚经销商查询适配情况和安装价格。", "Tanya pengedar di Malaysia tentang kesesuaian dan kos pemasangan."],
+  "View poster": ["查看产品海报", "Lihat poster"],
+
   "Browse ({n})": ["查看全部 ({n})", "Lihat ({n})"],
   "Car makes": ["汽车品牌", "Jenama kereta"],
   "{make} models": ["{make} 车款", "Model {make}"],
@@ -285,3 +293,6 @@ const translations = {
   "Bring out the detail in your music.": ["听见音乐里的更多细节。","Dengar setiap perincian muzik."],
   "Pair speakers with an amplifier or explore soundproofing to reduce road noise. Ask which components suit your existing system. Image for illustration only.": ["搭配扬声器与功放，或用隔音材料降低路噪。请向门店确认原车系统可用的组件。图片仅供参考。","Padankan pembesar suara dengan penguat atau kurangkan bunyi jalan dengan penebat. Semak komponen yang sesuai dengan sistem sedia ada. Gambar untuk ilustrasi sahaja."]
 };
+
+// The static renderer uses the same dictionary as the interactive controls.
+if (typeof module !== "undefined") module.exports = translations;

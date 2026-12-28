@@ -8,10 +8,18 @@ function revealItem(item, delay = 0) {
     {duration:280, delay, fill:'backwards', easing:'ease-out'});
 }
 
-try {
-  const saved = localStorage.getItem('excedio-language');
-  if (['en', 'zh', 'ms'].includes(saved)) language.value = saved;
-} catch { /* Storage can be unavailable in private browsing. */ }
+// The language in a shared URL takes priority over a previous visit.
+const homes = window.EXCEDIO_HOMES;
+const sourceLabels = JSON.parse(document.getElementById('source-labels')?.textContent || '{}');
+const assetPath = homes ? '/assets/' : 'assets/';
+if (homes) {
+  language.value = language.querySelector('option[selected]').value;
+} else {
+  try {
+    const saved = localStorage.getItem('excedio-language');
+    if (['en', 'zh', 'ms'].includes(saved)) language.value = saved;
+  } catch { /* Storage can be unavailable in private browsing. */ }
+}
 
 function t(key, params = {}) {
   const locale = language.value;
@@ -25,21 +33,49 @@ const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 while (walker.nextNode()) {
   const node = walker.currentNode;
   const source = node.data;
-  const key = source.trim();
+  const key = sourceLabels['text:' + source.trim()] || source.trim();
   if (Object.hasOwn(translations, key)) {
-    labels.push(() => { node.data = source.replace(key, t(key)); });
+    labels.push(() => { node.data = source.replace(source.trim(), () => t(key)); });
   }
 }
 for (const attribute of ['aria-label','alt','label','placeholder']) {
   document.querySelectorAll('[' + attribute + ']').forEach(node => {
-    const key = node.getAttribute(attribute);
+    const value = node.getAttribute(attribute);
+    const key = sourceLabels[attribute + ':' + value] || value;
     if (Object.hasOwn(translations, key)) labels.push(() => node.setAttribute(attribute, t(key)));
   });
 }
+function productPath(id) {
+  const path = homes ? new URL(homes[language.value].canonical).pathname : '';
+  return path + id + '.html';
+}
+
+// Preserve filters, the active section and unsent enquiries across the in-place transition.
+function syncHome() {
+  if (!homes) {
+    document.title = t('EXCEDIO — Smart Technology in Motion');
+    return;
+  }
+  const meta = homes[language.value];
+  const path = new URL(meta.canonical).pathname;
+  history.replaceState(history.state, '', path + location.search + location.hash);
+  document.title = meta.title;
+  document.querySelector('link[rel=canonical]').href = meta.canonical;
+  document.querySelectorAll('link[hreflang]').forEach(link => {
+    link.href = (homes[link.hreflang.split('-')[0]] || homes.en).canonical;
+  });
+  document.querySelector('meta[name=description]').content = meta.description;
+  const fields = {title:meta.title,description:meta.description,url:meta.canonical,image:meta.image,locale:language.value + '_MY'};
+  for (const [key,value] of Object.entries(fields)) {
+    document.querySelector('meta[property="og:' + key + '"]').content = value;
+  }
+  document.querySelector('script[type="application/ld+json"]').textContent = JSON.stringify(meta.schema);
+}
+
 function localizePage() {
   document.getElementById('language-code').textContent = language.selectedOptions[0].text;
   document.documentElement.lang = language.value === 'zh' ? 'zh-Hans' : language.value;
-  if (!document.body.dataset.model) document.title = t('EXCEDIO — Smart Technology in Motion');
+  for (const link of document.querySelectorAll('a[data-model]')) link.href = productPath(link.dataset.model);
   labels.forEach(update => update());
 }
 localizePage();
@@ -611,7 +647,7 @@ vehicleForm.addEventListener('reset', () => {
 // carries the model name (e.g. "APEX 7870") into the WhatsApp enquiry like a category does.
 const lineup=window.EXCEDIO_PRODUCTS||[];
 const modelName=p=>p.series+(p.code.startsWith('Model ')?' '+p.code.slice(6):' '+p.code);
-function showImage(p,i){$('zoom').href='assets/products/'+p.images[i];$('product-image').src='assets/products/'+p.images[i];$('product-image').alt=displayInterest(modelName(p))+' · '+(i+1)+'/'+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
+function showImage(p,i){$('zoom').href=assetPath+'products/'+p.images[i];$('product-image').src=assetPath+'products/'+p.images[i];$('product-image').alt=displayInterest(modelName(p))+' · '+(i+1)+'/'+p.images.length;[...$('product-thumbs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));}
 function sizeName(product, size) {
   return modelName(product) + ' · ' + size + '″';
 }
@@ -718,7 +754,7 @@ function syncOptions() {
 function openModel(p, card) {
   activeCard = card;
   dialog.dataset.product = p.id;
-  $('permalink').href = p.id + '.html';
+  $('permalink').href = productPath(p.id);
   $('spec-sheet').open = matchMedia('(min-width: 900px)').matches;
   track('Product View', p);
   $('compare-model').onclick = () => {
@@ -731,18 +767,19 @@ function openModel(p, card) {
   $('product-tier').textContent = t(p.tier);
   $('detail-lead').textContent = t(p.tagline);
   $('product-description').textContent = t(p.description);
- $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label',t('Show poster')+' '+(i+1));const img=el('img');img.src='assets/products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
+ $('product-thumbs').replaceChildren(...(p.images.length>1?p.images.map((src,i)=>{const b=el('button',null,'thumb');b.type='button';b.setAttribute('aria-label',t('Show poster')+' '+(i+1));const img=el('img');img.src=assetPath+'products/'+src;img.alt='';b.append(img);b.onclick=()=>showImage(p,i);return b;}):[]));
  setupSizes(p);$('product-media').hidden=false;
  $('product-specs').replaceChildren(...specsFor(p).flatMap(([k,v])=>[el('dt',k),el('dd',v)]));$('product-specs').hidden=false;
  dialog.showModal();
  dialog.querySelector('.detail-body').scrollTop = 0;
 }
 function modelCard(p) {
-  const card = el('button',null,'model-card');
-  card.type = 'button';
+  const card = el('a',null,'model-card');
+  card.href = productPath(p.id);
+  card.setAttribute('aria-haspopup','dialog');
   const photo = el('div',null,'model-photo');
   const img = el('img');
-  img.src = 'assets/catalogue/' + p.id + '.webp';
+  img.src = assetPath + 'catalogue/' + p.id + '.webp';
   img.alt = displayInterest(modelName(p));
   img.loading = 'lazy';
   img.decoding = 'async';
@@ -757,7 +794,11 @@ function modelCard(p) {
     sizes.append(...p.sizes.map(size => el('span', size + '″', size === activeSize ? 'matched' : '')));
     card.append(sizes);
   }
-  card.onclick=()=>openModel(p,card);
+  card.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openModel(p,card);
+  };
   return card;
 }
 // Categories double as filters. Categories without listings
@@ -875,7 +916,7 @@ function renderComparison() {
     const cell = el('th');
     cell.scope = 'col';
     const photo = el('img');
-    photo.src = 'assets/catalogue/' + product.id + '.webp';
+    photo.src = assetPath + 'catalogue/' + product.id + '.webp';
     photo.alt = '';
     cell.append(photo, displayInterest(modelName(product)));
     titles.append(cell);
@@ -1159,6 +1200,7 @@ function updateLanguage() {
   const restorePosition = readingPosition();
   try { localStorage.setItem('excedio-language', language.value); } catch {}
   localizePage();
+  if (!document.body.dataset.model) syncHome();
   for (const button of [...categoryButtons, ...sizeButtons]) {
     localizeFilter(button);
   }
@@ -1219,7 +1261,11 @@ if ('IntersectionObserver' in window && !reducedMotion.matches) {
 
 // Static product URLs open the same accessible configuration dialog.
 const landing = lineup.find(product => product.id === document.body.dataset.model);
-if (landing && !location.hash) {
+if (landing && location.hash) {
+  // A link to an in-page section bypasses the product dialog and uses the home metadata.
+  delete document.body.dataset.model;
+  syncHome();
+} else if (landing) {
   openModel(landing, $('products'));
   dialog.addEventListener('close', () => {
     const url = new URL('./', location.href);
@@ -1227,7 +1273,7 @@ if (landing && !location.hash) {
     url.hash = location.hash || '#products';
     history.replaceState(null, '', url);
     delete document.body.dataset.model;
-    document.title = t('EXCEDIO — Smart Technology in Motion');
+    syncHome();
     if (url.hash === '#products') $('products').scrollIntoView();
   }, {once:true});
 }
